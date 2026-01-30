@@ -1,0 +1,45 @@
+# TickTick MCP Server - Docker Compose Configuration
+#
+# Usage:
+#   1. Copy .env.example to .env and fill in your credentials
+#   2. Run: docker-compose up -d
+#   3. Check health: curl http://localhost:8080/health
+#
+# For first-time OAuth setup, you'll need to authenticate locally first
+# to generate the .token-oauth file, then copy it to the data volume.
+
+services:
+  ticktick-mcp:
+    build: .
+    container_name: ticktick-mcp
+    restart: unless-stopped
+
+    # Environment variables for TickTick API
+    environment:
+      - TICKTICK_CLIENT_ID=${TICKTICK_CLIENT_ID}
+      - TICKTICK_CLIENT_SECRET=${TICKTICK_CLIENT_SECRET}
+      - TOKEN_CACHE_PATH=/app/data/.token-oauth
+
+    # Alternatively, use env_file to load from .env
+    # env_file:
+    #   - .env
+
+    # Port mapping for health check endpoint
+    ports:
+      - "${HEALTH_PORT:-8080}:8080"
+
+    # Volume for OAuth token persistence
+    volumes:
+      - ticktick-data:/app/data
+
+    # Health check configuration
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 5s
+
+volumes:
+  ticktick-data:
+    name: ticktick-mcp-data
