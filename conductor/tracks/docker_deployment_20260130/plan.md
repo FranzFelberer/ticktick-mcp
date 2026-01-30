@@ -1,0 +1,93 @@
+# Plan: Docker Deployment for Self-Hosted Remote Access
+
+## Overview
+
+This plan implements Docker-based deployment for the TickTick MCP server, enabling self-hosted remote access from personal cloud infrastructure.
+
+---
+
+## Phase 1: Core Infrastructure
+
+### Tasks
+
+- [ ] Task: Add health check endpoint to the MCP server (AC-006)
+  - Add a `/health` endpoint that returns `{"status": "ok"}` without requiring authentication
+  - This enables Docker health checks and load balancer integrations
+
+- [ ] Task: Write tests for health check endpoint (AC-006)
+  - Create test file for the health endpoint
+  - Test that endpoint returns 200 OK with correct JSON response
+
+- [ ] Task: Conductor - User Manual Verification 'Phase 1: Core Infrastructure' (Protocol in workflow.md)
+
+---
+
+## Phase 2: Docker Configuration
+
+### Tasks
+
+- [ ] Task: Create Dockerfile for the MCP server (AC-001, AC-008)
+  - Use `python:3.12-slim` as base image
+  - Install dependencies with `uv`
+  - Configure non-root user for security
+  - Optimize layers for minimal image size
+
+- [ ] Task: Write tests for Docker build process (AC-001)
+  - Create a test script that builds the image and verifies it starts correctly
+
+- [ ] Task: Add environment variable support for credentials (AC-002)
+  - Ensure `.env` file is not required when env vars are provided
+  - Document all required environment variables
+
+- [ ] Task: Configure volume mount for OAuth token persistence (AC-003)
+  - Create a dedicated directory for token storage inside container
+  - Update token cache path to use the mounted volume location
+
+- [ ] Task: Create docker-compose.yml for easy deployment (AC-004, AC-005)
+  - Define service with configurable port mapping
+  - Configure volume for token persistence
+  - Include environment variable placeholders
+
+- [ ] Task: Conductor - User Manual Verification 'Phase 2: Docker Configuration' (Protocol in workflow.md)
+
+---
+
+## Phase 3: Documentation
+
+### Tasks
+
+- [ ] Task: Update README with Docker deployment instructions (AC-007)
+  - Add section for Docker deployment
+  - Include docker-compose usage examples
+  - Document environment variables
+  - Add troubleshooting section
+
+- [ ] Task: Create .dockerignore file
+  - Exclude unnecessary files from build context
+  - Exclude `.env`, `.git`, `__pycache__`, etc.
+
+- [ ] Task: Conductor - User Manual Verification 'Phase 3: Documentation' (Protocol in workflow.md)
+
+---
+
+## Dependencies
+
+- Python 3.12+ base image
+- `uv` package manager
+- Docker and Docker Compose on deployment target
+
+## Risks and Mitigations
+
+| Risk | Mitigation |
+|------|------------|
+| OAuth token expires while container is running | Ensure `ticktick-py` handles token refresh; test long-running scenarios |
+| Environment variables exposed in logs | Use Docker secrets or `.env` file with proper permissions |
+| Large image size impacts deployment | Use multi-stage builds if needed; monitor final image size |
+
+## Success Metrics
+
+- Container builds successfully
+- Container starts and responds to health checks
+- OAuth authentication works with environment variables
+- Token persists across container restarts
+- Image size under 200MB
