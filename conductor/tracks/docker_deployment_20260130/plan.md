@@ -6,7 +6,7 @@ This plan implements Docker-based deployment for the TickTick MCP server, enabli
 
 ---
 
-## Phase 1: Core Infrastructure
+## Phase 1: Core Infrastructure [checkpoint: efe150d]
 
 ### Tasks
 
@@ -19,7 +19,7 @@ This plan implements Docker-based deployment for the TickTick MCP server, enabli
   - Test that endpoint returns 200 OK with correct JSON response
   - Note: Completed as part of TDD workflow in previous task
 
-- [ ] Task: Conductor - User Manual Verification 'Phase 1: Core Infrastructure' (Protocol in workflow.md)
+- [x] Task: Conductor - User Manual Verification 'Phase 1: Core Infrastructure' (Protocol in workflow.md) [efe150d]
 
 ---
 
