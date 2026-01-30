@@ -1,14 +1,10 @@
 import os
-import asyncio
 from typing import Optional
 from mcp.server.fastmcp import FastMCP
 from ticktick.oauth2 import OAuth2
-from dotenv import load_dotenv
 import requests
-from datetime import datetime
 
-# Load environment variables
-load_dotenv()
+from ticktick_mcp_py.config import get_credentials, get_token_cache_path
 
 # Initialize FastMCP
 mcp = FastMCP("TickTick-Py")
@@ -88,15 +84,8 @@ class TickTickOpenAPIClient:
 
 def get_client():
     """Initialize the TickTick client using OAuth token."""
-    client_id = os.getenv("TICKTICK_CLIENT_ID")
-    client_secret = os.getenv("TICKTICK_CLIENT_SECRET")
-
-    if not (client_id and client_secret):
-         raise ValueError("Missing TickTick credentials (CLIENT_ID, CLIENT_SECRET) in .env file.")
-
-    # Get absolute path to token cache file (in same directory as this file)
-    current_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    token_cache_path = os.path.join(current_dir, '.token-oauth')
+    client_id, client_secret = get_credentials()
+    token_cache_path = get_token_cache_path()
 
     # Initialize OAuth2 manager to load token from cache
     auth_client = OAuth2(
