@@ -1,0 +1,21 @@
+[project]
+name = "ticktick-mcp-py"
+version = "0.1.0"
+description = "A robust TickTick MCP server using ticktick-py"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "mcp[cli]>=1.0.0",
+    "ticktick-py>=2.0.0",
+    "python-dotenv>=1.0.0"
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ticktick_mcp_py"]
+
+[project.scripts]
+ticktick-mcp = "ticktick_mcp_py.server:main"
