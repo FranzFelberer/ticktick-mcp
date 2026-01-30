@@ -37,7 +37,7 @@ This plan implements Docker-based deployment for the TickTick MCP server, enabli
   - Create a test script that builds the image and verifies it starts correctly
   - Note: Requires Docker daemon to be running
 
-- [ ] Task: Add environment variable support for credentials (AC-002)
+- [x] Task: Add environment variable support for credentials (AC-002) [6150f5e]
   - Ensure `.env` file is not required when env vars are provided
   - Document all required environment variables
 
