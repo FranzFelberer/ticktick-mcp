@@ -27,7 +27,7 @@ This plan implements Docker-based deployment for the TickTick MCP server, enabli
 
 ### Tasks
 
-- [ ] Task: Create Dockerfile for the MCP server (AC-001, AC-008)
+- [x] Task: Create Dockerfile for the MCP server (AC-001, AC-008) [57798b7]
   - Use `python:3.12-slim` as base image
   - Install dependencies with `uv`
   - Configure non-root user for security
@@ -35,6 +35,7 @@ This plan implements Docker-based deployment for the TickTick MCP server, enabli
 
 - [ ] Task: Write tests for Docker build process (AC-001)
   - Create a test script that builds the image and verifies it starts correctly
+  - Note: Requires Docker daemon to be running
 
 - [ ] Task: Add environment variable support for credentials (AC-002)
   - Ensure `.env` file is not required when env vars are provided
