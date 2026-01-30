@@ -10,7 +10,7 @@ This plan implements Docker-based deployment for the TickTick MCP server, enabli
 
 ### Tasks
 
-- [ ] Task: Add health check endpoint to the MCP server (AC-006)
+- [x] Task: Add health check endpoint to the MCP server (AC-006) [3612928]
   - Add a `/health` endpoint that returns `{"status": "ok"}` without requiring authentication
   - This enables Docker health checks and load balancer integrations
 
