@@ -59,17 +59,17 @@ This plan implements Docker-based deployment for the TickTick MCP server, enabli
 
 ### Tasks
 
-- [ ] Task: Update README with Docker deployment instructions (AC-007)
+- [x] Task: Update README with Docker deployment instructions (AC-007) [d84add4]
   - Add section for Docker deployment
   - Include docker-compose usage examples
   - Document environment variables
   - Add troubleshooting section
 
-- [ ] Task: Create .dockerignore file
+- [x] Task: Create .dockerignore file [bc42f6a]
   - Exclude unnecessary files from build context
   - Exclude `.env`, `.git`, `__pycache__`, etc.
 
-- [ ] Task: Conductor - User Manual Verification 'Phase 3: Documentation' (Protocol in workflow.md)
+- [~] Task: Conductor - User Manual Verification 'Phase 3: Documentation' (Protocol in workflow.md)
 
 ---
 
