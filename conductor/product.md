@@ -36,12 +36,12 @@ Managing tasks effectively requires constant context-switching between AI assist
 - Mark tasks as complete
 - Delete tasks
 - OAuth2 authentication with TickTick API
+- Docker deployment for self-hosting on personal cloud infrastructure
 
 ### Future Enhancements
 - **Smart Suggestions:** Context-aware task recommendations and intelligent due date suggestions based on workload and patterns
 - **Habit Tracking:** Integration with TickTick's habit tracking features for routine management
 - **Calendar Awareness:** Scheduling intelligence that considers existing calendar events for better task planning
-- **Docker Deployment:** Containerized server for easy self-hosting on personal cloud infrastructure (VPS, home server)
 
 ## Out of Scope
 

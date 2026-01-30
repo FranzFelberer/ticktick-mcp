@@ -55,8 +55,13 @@ This document defines the technology choices for the TickTick MCP Server project
 ticktick/
 ├── src/
 │   └── ticktick_mcp_py/
-│       └── server.py       # Main MCP server implementation
+│       ├── server.py       # Main MCP server implementation
+│       ├── config.py       # Configuration management
+│       └── health.py       # Health check HTTP server
+├── tests/                  # Test suite
 ├── conductor/              # Conductor workflow files
+├── Dockerfile              # Docker image configuration
+├── docker-compose.yml      # Docker Compose deployment
 ├── pyproject.toml          # Project configuration
 ├── .env                    # Environment variables (not in git)
 ├── .env.example            # Environment template
@@ -66,16 +71,17 @@ ticktick/
 
 ## Deployment
 
-### Current: Local Installation
+### Local Installation
 ```bash
 uv pip install -e .
 uv run ticktick-mcp
 ```
 
-### Future: Docker Deployment
+### Docker Deployment
 - **Base Image:** `python:3.12-slim`
-- **Container Registry:** Self-hosted or Docker Hub
 - **Deployment Target:** Personal cloud infrastructure (VPS, home server)
+- **Health Check Port:** 8080 (configurable via HEALTH_PORT)
+- **Token Persistence:** Volume mount at /app/data
 
 ## Environment Variables
 
@@ -83,10 +89,10 @@ uv run ticktick-mcp
 |----------|-------------|
 | `TICKTICK_CLIENT_ID` | OAuth2 client ID from TickTick Developer Center |
 | `TICKTICK_CLIENT_SECRET` | OAuth2 client secret |
-| `TICKTICK_USERNAME` | TickTick account email (for initial auth) |
-| `TICKTICK_PASSWORD` | TickTick account password (for initial auth) |
+| `TOKEN_CACHE_PATH` | Path to OAuth token file (default: .token-oauth) |
+| `HEALTH_PORT` | Health check endpoint port (default: 8080) |
 
-## Testing (Planned)
+## Testing
 
 - **Framework:** `pytest`
 - **Coverage:** `pytest-cov`
