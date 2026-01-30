@@ -14,9 +14,10 @@ This plan implements Docker-based deployment for the TickTick MCP server, enabli
   - Add a `/health` endpoint that returns `{"status": "ok"}` without requiring authentication
   - This enables Docker health checks and load balancer integrations
 
-- [ ] Task: Write tests for health check endpoint (AC-006)
+- [x] Task: Write tests for health check endpoint (AC-006) [3612928]
   - Create test file for the health endpoint
   - Test that endpoint returns 200 OK with correct JSON response
+  - Note: Completed as part of TDD workflow in previous task
 
 - [ ] Task: Conductor - User Manual Verification 'Phase 1: Core Infrastructure' (Protocol in workflow.md)
 
