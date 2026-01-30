@@ -15,14 +15,14 @@ Currently, the TickTick MCP server must be installed and run locally on each mac
 
 ## Acceptance Criteria
 
-- [ ] **AC-001**: A `Dockerfile` exists that builds a working container image based on `python:3.12-slim`
-- [ ] **AC-002**: The container can be configured via environment variables (`TICKTICK_CLIENT_ID`, `TICKTICK_CLIENT_SECRET`)
-- [ ] **AC-003**: OAuth tokens are persisted in a Docker volume so they survive container restarts
-- [ ] **AC-004**: A `docker-compose.yml` file exists for easy single-command deployment
-- [ ] **AC-005**: The container exposes the MCP server on a configurable port
-- [ ] **AC-006**: A health check endpoint exists that returns server status without requiring authentication
-- [ ] **AC-007**: Documentation exists in README explaining Docker deployment steps
-- [ ] **AC-008**: The container image size is optimized (under 200MB)
+- [x] **AC-001**: A `Dockerfile` exists that builds a working container image based on `python:3.12-slim`
+- [x] **AC-002**: The container can be configured via environment variables (`TICKTICK_CLIENT_ID`, `TICKTICK_CLIENT_SECRET`)
+- [x] **AC-003**: OAuth tokens are persisted in a Docker volume so they survive container restarts
+- [x] **AC-004**: A `docker-compose.yml` file exists for easy single-command deployment
+- [x] **AC-005**: The container exposes the MCP server on a configurable port
+- [x] **AC-006**: A health check endpoint exists that returns server status without requiring authentication
+- [x] **AC-007**: Documentation exists in README explaining Docker deployment steps
+- [x] **AC-008**: The container image size is optimized (under 200MB)
 
 ## Out of Scope
 
@@ -35,6 +35,6 @@ Currently, the TickTick MCP server must be installed and run locally on each mac
 ## Status
 
 - **Created**: 2026-01-30
-- **Approved**: pending
-- **Implemented**: pending
-- **Verified**: pending
+- **Approved**: 2026-01-30
+- **Implemented**: 2026-01-30
+- **Verified**: 2026-01-30
