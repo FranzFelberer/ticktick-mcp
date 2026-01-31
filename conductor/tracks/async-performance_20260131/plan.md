@@ -26,13 +26,13 @@
 - [~] `call_with_retry` extrahieren (später async anpassen) - deferred to Phase 3
 - [x] Tests verifizieren und Coverage >80% (94% achieved)
 
-### Task 2.2: Models-Modul erstellen (AC-005)
-- [ ] Write failing tests für Pydantic-Models
-- [ ] Neues Modul `src/ticktick_mcp_py/models.py` erstellen
-- [ ] `TaskModel` mit allen Feldern definieren
-- [ ] `ProjectModel` definieren
-- [ ] `SubtaskModel` definieren
-- [ ] Tests verifizieren und Coverage >80%
+### Task 2.2: Models-Modul erstellen (AC-005) ✓
+- [x] Write failing tests für Pydantic-Models
+- [x] Neues Modul `src/ticktick_mcp_py/models.py` erstellen
+- [x] `TaskModel` mit allen Feldern definieren
+- [x] `ProjectModel` definieren
+- [x] `SubtaskModel` definieren
+- [x] Tests verifizieren und Coverage >80% (100% achieved)
 
 ### Task 2.3: Conductor - User Manual Verification 'Phase 2' (Protocol in workflow.md)
 
