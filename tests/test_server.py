@@ -864,3 +864,155 @@ class TestTaskIdDirectLookup:
 
         # Verify list_tasks WAS called (used title search)
         mock_client.list_tasks.assert_called_once()
+
+
+class TestFuzzyTaskMatching:
+    """Test suite for fuzzy/partial task matching (AC-011)."""
+
+    @pytest.fixture
+    def mock_client(self):
+        """Create a mock TickTick client with multiple tasks."""
+        with mock.patch("ticktick_mcp_py.server.get_client") as mock_get_client:
+            client = mock.MagicMock()
+            mock_get_client.return_value = client
+
+            # Setup default project response
+            client.list_projects.return_value = [{"id": "project123", "name": "Privat"}]
+
+            # Setup multiple tasks for matching tests
+            client.list_tasks.return_value = [
+                {"id": "task1", "title": "Buy groceries", "projectId": "project123"},
+                {"id": "task2", "title": "Buy milk", "projectId": "project123"},
+                {"id": "task3", "title": "Call mom", "projectId": "project123"},
+                {
+                    "id": "task4",
+                    "title": "Grocery shopping list",
+                    "projectId": "project123",
+                },
+            ]
+
+            yield client
+
+    @pytest.mark.asyncio
+    async def test_exact_match_mode_finds_exact_title(self, mock_client):
+        """AC-011: exact match mode finds only exact title matches."""
+        from ticktick_mcp_py.server import update_task
+
+        mock_client.update_task.return_value = {
+            "id": "task1",
+            "title": "Buy groceries",
+            "projectId": "project123",
+        }
+
+        result = await update_task(
+            task_title="Buy groceries",
+            project_name="Privat",
+            match_mode="exact",
+            new_priority=3,
+        )
+
+        assert "updated" in result.lower()
+
+    @pytest.mark.asyncio
+    async def test_exact_match_mode_fails_on_partial(self, mock_client):
+        """AC-011: exact match mode does not match partial titles."""
+        from ticktick_mcp_py.server import update_task
+
+        result = await update_task(
+            task_title="Buy",  # Partial match, should fail in exact mode
+            project_name="Privat",
+            match_mode="exact",
+            new_priority=3,
+        )
+
+        assert "not found" in result.lower()
+
+    @pytest.mark.asyncio
+    async def test_partial_match_mode_finds_containing_tasks(self, mock_client):
+        """AC-011: partial match mode finds tasks containing the search term."""
+        from ticktick_mcp_py.server import update_task
+
+        mock_client.update_task.return_value = {
+            "id": "task1",
+            "title": "Buy groceries",
+            "projectId": "project123",
+        }
+
+        result = await update_task(
+            task_title="groceries",  # Partial match
+            project_name="Privat",
+            match_mode="partial",
+            new_priority=3,
+        )
+
+        assert "updated" in result.lower()
+
+    @pytest.mark.asyncio
+    async def test_fuzzy_match_mode_finds_similar_tasks(self, mock_client):
+        """AC-011: fuzzy match mode finds tasks with similar titles."""
+        from ticktick_mcp_py.server import update_task
+
+        mock_client.update_task.return_value = {
+            "id": "task1",
+            "title": "Buy groceries",
+            "projectId": "project123",
+        }
+
+        result = await update_task(
+            task_title="buy groceris",  # Typo, should still match
+            project_name="Privat",
+            match_mode="fuzzy",
+            new_priority=3,
+        )
+
+        assert "updated" in result.lower()
+
+    @pytest.mark.asyncio
+    async def test_default_match_mode_is_partial(self, mock_client):
+        """AC-011: default match mode should be partial (backward compatible)."""
+        from ticktick_mcp_py.server import update_task
+
+        mock_client.update_task.return_value = {
+            "id": "task1",
+            "title": "Buy groceries",
+            "projectId": "project123",
+        }
+
+        # No match_mode specified - should use partial matching (current behavior)
+        result = await update_task(
+            task_title="groceries",
+            project_name="Privat",
+            new_priority=3,
+        )
+
+        assert "updated" in result.lower()
+
+    @pytest.mark.asyncio
+    async def test_complete_task_with_match_mode(self, mock_client):
+        """AC-011: complete_task supports match_mode parameter."""
+        from ticktick_mcp_py.server import complete_task
+
+        mock_client.complete_task.return_value = {}
+
+        result = await complete_task(
+            task_title="Buy groceries",
+            project_name="Privat",
+            match_mode="exact",
+        )
+
+        assert "completed" in result.lower()
+
+    @pytest.mark.asyncio
+    async def test_delete_task_with_match_mode(self, mock_client):
+        """AC-011: delete_task supports match_mode parameter."""
+        from ticktick_mcp_py.server import delete_task
+
+        mock_client.delete_task.return_value = {}
+
+        result = await delete_task(
+            task_title="Buy groceries",
+            project_name="Privat",
+            match_mode="exact",
+        )
+
+        assert "deleted" in result.lower()

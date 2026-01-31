@@ -1,10 +1,13 @@
-from typing import Optional, List, Dict, Any
+from typing import Optional, List, Dict, Any, Literal
 from datetime import datetime
 from mcp.server.fastmcp import FastMCP
 from ticktick.oauth2 import OAuth2
 import requests
 
 from ticktick_mcp_py.config import get_credentials, get_token_cache_path
+
+# Type alias for match modes
+MatchMode = Literal["exact", "partial", "fuzzy"]
 
 
 def format_date(date_str: Optional[str]) -> Optional[str]:
@@ -39,6 +42,96 @@ def format_date_for_api(date_str: str) -> str:
     else:
         # Date only, add midnight time
         return f"{date_str}T00:00:00+0000"
+
+
+def levenshtein_distance(s1: str, s2: str) -> int:
+    """Calculate the Levenshtein (edit) distance between two strings."""
+    if len(s1) < len(s2):
+        return levenshtein_distance(s2, s1)
+
+    if len(s2) == 0:
+        return len(s1)
+
+    previous_row = range(len(s2) + 1)
+    for i, c1 in enumerate(s1):
+        current_row = [i + 1]
+        for j, c2 in enumerate(s2):
+            insertions = previous_row[j + 1] + 1
+            deletions = current_row[j] + 1
+            substitutions = previous_row[j] + (c1 != c2)
+            current_row.append(min(insertions, deletions, substitutions))
+        previous_row = current_row
+
+    return previous_row[-1]
+
+
+def find_task_by_title(
+    tasks: List[Dict[str, Any]],
+    search_title: str,
+    match_mode: MatchMode = "partial",
+) -> Optional[Dict[str, Any]]:
+    """Find a task by title using the specified match mode.
+
+    Args:
+        tasks: List of task dictionaries
+        search_title: Title to search for
+        match_mode: Matching strategy - "exact", "partial", or "fuzzy"
+
+    Returns:
+        Matching task dict or None
+    """
+    search_lower = search_title.lower()
+
+    if match_mode == "exact":
+        # Exact match only (case-insensitive)
+        return next(
+            (t for t in tasks if t["title"].lower() == search_lower),
+            None,
+        )
+    elif match_mode == "partial":
+        # First try exact match, then partial (contains)
+        task = next(
+            (t for t in tasks if t["title"].lower() == search_lower),
+            None,
+        )
+        if not task:
+            task = next(
+                (t for t in tasks if search_lower in t["title"].lower()),
+                None,
+            )
+        return task
+    elif match_mode == "fuzzy":
+        # First try exact, then partial, then fuzzy
+        task = next(
+            (t for t in tasks if t["title"].lower() == search_lower),
+            None,
+        )
+        if task:
+            return task
+
+        task = next(
+            (t for t in tasks if search_lower in t["title"].lower()),
+            None,
+        )
+        if task:
+            return task
+
+        # Fuzzy match using Levenshtein distance
+        # Allow up to 30% edit distance relative to search term length
+        max_distance = max(2, len(search_title) // 3)
+        best_match = None
+        best_distance = float("inf")
+
+        for t in tasks:
+            distance = levenshtein_distance(search_lower, t["title"].lower())
+            if distance <= max_distance and distance < best_distance:
+                best_match = t
+                best_distance = distance
+
+        return best_match
+    else:
+        # Default to partial for backward compatibility
+        return find_task_by_title(tasks, search_title, "partial")
 
 
 # Initialize FastMCP
@@ -398,6 +491,7 @@ async def update_task(
     new_items: Optional[List[Dict[str, Any]]] = None,
     task_id: Optional[str] = None,
     project_id: Optional[str] = None,
+    match_mode: Optional[str] = None,
 ) -> str:
     """
     Updates an existing task by finding it by title and project name.
@@ -416,6 +510,7 @@ async def update_task(
         new_items: New list of subtasks (replaces existing)
         task_id: Direct task ID (bypasses title search if provided)
         project_id: Direct project ID (bypasses project name lookup if provided)
+        match_mode: Title matching strategy - "exact", "partial", or "fuzzy" (default: partial)
     """
     client = get_client()
 
@@ -438,17 +533,12 @@ async def update_task(
         task = client.get_task(resolved_project_id, task_id)
         resolved_task_id = task_id
     else:
-        # Fallback to title search
+        # Search by title using specified match mode
         tasks = client.list_tasks(resolved_project_id)
-        task = next(
-            (t for t in tasks if t["title"].lower() == task_title.lower()), None
+        mode: MatchMode = (
+            match_mode if match_mode in ("exact", "partial", "fuzzy") else "partial"
         )
-
-        if not task:
-            # Try partial match (contains)
-            task = next(
-                (t for t in tasks if task_title.lower() in t["title"].lower()), None
-            )
+        task = find_task_by_title(tasks, task_title, mode)
 
         if not task:
             available_titles = [t["title"] for t in tasks[:10]]  # Show first 10
@@ -666,6 +756,7 @@ async def complete_task(
     project_name: str,
     task_id: Optional[str] = None,
     project_id: Optional[str] = None,
+    match_mode: Optional[str] = None,
 ) -> str:
     """
     Marks a task as complete by finding it by title and project name.
@@ -675,6 +766,7 @@ async def complete_task(
         project_name: Name of the project containing the task
         task_id: Direct task ID (bypasses title search if provided)
         project_id: Direct project ID (bypasses project name lookup if provided)
+        match_mode: Title matching strategy - "exact", "partial", or "fuzzy" (default: partial)
     """
     client = get_client()
 
@@ -696,15 +788,10 @@ async def complete_task(
     task_display_name = task_title
     if not resolved_task_id:
         tasks = client.list_tasks(resolved_project_id)
-        task = next(
-            (t for t in tasks if t["title"].lower() == task_title.lower()), None
+        mode: MatchMode = (
+            match_mode if match_mode in ("exact", "partial", "fuzzy") else "partial"
         )
-
-        if not task:
-            # Try partial match (contains)
-            task = next(
-                (t for t in tasks if task_title.lower() in t["title"].lower()), None
-            )
+        task = find_task_by_title(tasks, task_title, mode)
 
         if not task:
             available_titles = [t["title"] for t in tasks[:10]]
@@ -724,6 +811,7 @@ async def delete_task(
     project_name: str,
     task_id: Optional[str] = None,
     project_id: Optional[str] = None,
+    match_mode: Optional[str] = None,
 ) -> str:
     """
     Deletes a task by finding it by title and project name.
@@ -733,6 +821,7 @@ async def delete_task(
         project_name: Name of the project containing the task
         task_id: Direct task ID (bypasses title search if provided)
         project_id: Direct project ID (bypasses project name lookup if provided)
+        match_mode: Title matching strategy - "exact", "partial", or "fuzzy" (default: partial)
     """
     client = get_client()
 
@@ -754,15 +843,10 @@ async def delete_task(
     task_display_name = task_title
     if not resolved_task_id:
         tasks = client.list_tasks(resolved_project_id)
-        task = next(
-            (t for t in tasks if t["title"].lower() == task_title.lower()), None
+        mode: MatchMode = (
+            match_mode if match_mode in ("exact", "partial", "fuzzy") else "partial"
         )
-
-        if not task:
-            # Try partial match (contains)
-            task = next(
-                (t for t in tasks if task_title.lower() in t["title"].lower()), None
-            )
+        task = find_task_by_title(tasks, task_title, mode)
 
         if not task:
             available_titles = [t["title"] for t in tasks[:10]]
