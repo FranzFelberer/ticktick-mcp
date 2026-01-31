@@ -12,13 +12,13 @@
 - [x] Implement items parameter in create_task tool
 - [x] Verify tests pass and coverage >80%
 
-### Task 1.3: Implement proper date/time handling (AC-003, AC-004, AC-005)
-- [ ] Write failing tests for start_date, due_date, time_zone, and all_day parameters
-- [ ] Refactor create_task to use separate start_date and due_date parameters
-- [ ] Add time_zone parameter support
-- [ ] Add all_day boolean parameter support
-- [ ] Support both date-only (YYYY-MM-DD) and datetime (YYYY-MM-DDTHH:MM:SS) formats
-- [ ] Verify tests pass and coverage >80%
+### Task 1.3: Implement proper date/time handling (AC-003, AC-004, AC-005) [94a0434]
+- [x] Write failing tests for start_date, due_date, time_zone, and all_day parameters
+- [x] Refactor create_task to use separate start_date and due_date parameters
+- [x] Add time_zone parameter support
+- [x] Add all_day boolean parameter support
+- [x] Support both date-only (YYYY-MM-DD) and datetime (YYYY-MM-DDTHH:MM:SS) formats
+- [x] Verify tests pass and coverage >80%
 
 ### Task 1.4: Enhance update_task with new parameters (AC-006)
 - [ ] Write failing tests for update_task with reminders, subtasks, dates, timezone, all_day
