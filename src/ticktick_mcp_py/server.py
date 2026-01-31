@@ -10,8 +10,16 @@ from ticktick_mcp_py.config import get_credentials, get_token_cache_path
 MatchMode = Literal["exact", "partial", "fuzzy"]
 
 
-def format_date(date_str: Optional[str]) -> Optional[str]:
-    """Format a TickTick date string to a readable format."""
+def format_date(date_str: Optional[str], include_time: bool = False) -> Optional[str]:
+    """Format a TickTick date string to a readable format.
+
+    Args:
+        date_str: ISO format date string from TickTick API
+        include_time: If True, include time in output for non-midnight times
+
+    Returns:
+        Formatted date string or None
+    """
     if not date_str:
         return None
     try:
@@ -19,6 +27,8 @@ def format_date(date_str: Optional[str]) -> Optional[str]:
         dt = datetime.fromisoformat(
             date_str.replace("+0000", "+00:00").replace(".000", "")
         )
+        if include_time and (dt.hour != 0 or dt.minute != 0):
+            return dt.strftime("%a %d %b %y %H:%M")
         return dt.strftime("%a %d %b %y")
     except (ValueError, AttributeError):
         return None
@@ -385,19 +395,36 @@ async def list_tasks(project_name: Optional[str] = None) -> str:
             priority_str = " [LOW]"
 
         # Format due date from API (use dueDate or startDate)
+        # Include time for non-all-day tasks
         due_date_str = ""
         due_date = task.get("dueDate") or task.get("startDate")
         if due_date:
-            formatted = format_date(due_date)
+            is_all_day = task.get("isAllDay", True)
+            formatted = format_date(due_date, include_time=not is_all_day)
             if formatted:
                 due_date_str = f" ({formatted})"
+
+        # Add reminders info
+        reminders_str = ""
+        reminders = task.get("reminders", [])
+        if reminders:
+            reminders_str = f" 🔔{len(reminders)}"
+
+        # Add subtasks info
+        subtasks_str = ""
+        items = task.get("items", [])
+        if items:
+            completed = sum(1 for i in items if i.get("status") == 1)
+            subtasks_str = f" [{completed}/{len(items)}]"
 
         # Add project name if showing all tasks
         project_info = ""
         if not project_name and "_project_name" in task:
             project_info = f" [{task['_project_name']}]"
 
-        result.append(f"{status} {title}{due_date_str}{priority_str}{project_info}")
+        result.append(
+            f"{status} {title}{due_date_str}{priority_str}{reminders_str}{subtasks_str}{project_info}"
+        )
 
     return "\n".join(result)
 

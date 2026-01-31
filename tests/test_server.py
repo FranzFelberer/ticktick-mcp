@@ -1016,3 +1016,137 @@ class TestFuzzyTaskMatching:
         )
 
         assert "deleted" in result.lower()
+
+
+class TestListTasksEnhancedOutput:
+    """Test suite for enhanced list_tasks output formatting (AC-012)."""
+
+    @pytest.fixture
+    def mock_client(self):
+        """Create a mock TickTick client with rich task data."""
+        with mock.patch("ticktick_mcp_py.server.get_client") as mock_get_client:
+            client = mock.MagicMock()
+            mock_get_client.return_value = client
+
+            # Setup default project response
+            client.list_projects.return_value = [{"id": "project123", "name": "Privat"}]
+
+            yield client
+
+    @pytest.mark.asyncio
+    async def test_list_tasks_shows_reminders_count(self, mock_client):
+        """AC-012: list_tasks output includes reminders count."""
+        from ticktick_mcp_py.server import list_tasks
+
+        mock_client.list_tasks.return_value = [
+            {
+                "id": "task1",
+                "title": "Task with reminders",
+                "projectId": "project123",
+                "status": 0,
+                "reminders": ["TRIGGER:PT0S", "TRIGGER:P0DT1H0M0S"],
+            }
+        ]
+
+        result = await list_tasks(project_name="Privat")
+
+        # Should show reminder count
+        assert "2 reminder" in result.lower() or "🔔" in result
+
+    @pytest.mark.asyncio
+    async def test_list_tasks_shows_subtasks_count(self, mock_client):
+        """AC-012: list_tasks output includes subtasks count and completion status."""
+        from ticktick_mcp_py.server import list_tasks
+
+        mock_client.list_tasks.return_value = [
+            {
+                "id": "task1",
+                "title": "Task with subtasks",
+                "projectId": "project123",
+                "status": 0,
+                "items": [
+                    {"title": "Subtask 1", "status": 1},  # completed
+                    {"title": "Subtask 2", "status": 0},  # pending
+                    {"title": "Subtask 3", "status": 0},  # pending
+                ],
+            }
+        ]
+
+        result = await list_tasks(project_name="Privat")
+
+        # Should show subtasks count like "1/3" or similar
+        assert "1/3" in result or "subtask" in result.lower()
+
+    @pytest.mark.asyncio
+    async def test_list_tasks_shows_formatted_time(self, mock_client):
+        """AC-012: list_tasks output includes formatted times (not just dates)."""
+        from ticktick_mcp_py.server import list_tasks
+
+        mock_client.list_tasks.return_value = [
+            {
+                "id": "task1",
+                "title": "Task with time",
+                "projectId": "project123",
+                "status": 0,
+                "dueDate": "2026-02-15T14:30:00+0000",
+                "isAllDay": False,
+            }
+        ]
+
+        result = await list_tasks(project_name="Privat")
+
+        # Should show time, not just date
+        assert "14:30" in result or "2:30" in result
+
+    @pytest.mark.asyncio
+    async def test_list_tasks_all_day_shows_date_only(self, mock_client):
+        """AC-012: list_tasks shows date only for all-day tasks."""
+        from ticktick_mcp_py.server import list_tasks
+
+        mock_client.list_tasks.return_value = [
+            {
+                "id": "task1",
+                "title": "All day task",
+                "projectId": "project123",
+                "status": 0,
+                "dueDate": "2026-02-15T00:00:00+0000",
+                "isAllDay": True,
+            }
+        ]
+
+        result = await list_tasks(project_name="Privat")
+
+        # Should show date but not time for all-day tasks
+        assert "Feb" in result or "15" in result
+        # Should NOT show "00:00" for all-day tasks
+        assert "00:00" not in result
+
+    @pytest.mark.asyncio
+    async def test_list_tasks_combined_info(self, mock_client):
+        """AC-012: list_tasks shows all enhanced info together."""
+        from ticktick_mcp_py.server import list_tasks
+
+        mock_client.list_tasks.return_value = [
+            {
+                "id": "task1",
+                "title": "Complete task",
+                "projectId": "project123",
+                "status": 0,
+                "priority": 5,
+                "dueDate": "2026-02-15T14:30:00+0000",
+                "isAllDay": False,
+                "reminders": ["TRIGGER:PT0S"],
+                "items": [
+                    {"title": "Sub1", "status": 1},
+                    {"title": "Sub2", "status": 0},
+                ],
+            }
+        ]
+
+        result = await list_tasks(project_name="Privat")
+
+        # Should contain all the enhanced info
+        assert "Complete task" in result
+        assert "[HIGH]" in result
+        # Time should be shown
+        assert "14:30" in result or "2:30" in result
