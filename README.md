@@ -4,11 +4,68 @@ A robust MCP server for TickTick based on the `ticktick-py` library.
 
 ## Features
 
-- Create tasks with full recurrence support (RRULE)
-- List, update, complete, and delete tasks
-- List projects
+- **Full task management**: Create, list, update, complete, and delete tasks
+- **Reminders**: Set multiple reminders with RFC 5545 trigger format
+- **Subtasks**: Create and complete checklist items within tasks
+- **Date/time support**: Separate start and due dates with optional times
+- **Timezone support**: Specify timezone for time-sensitive tasks
+- **Recurrence**: Full RRULE support for recurring tasks
+- **Smart matching**: Fuzzy, partial, or exact title matching
+- **Direct ID lookup**: Skip title search when task ID is known
+- **Retry logic**: Automatic retry on transient failures
 - OAuth2 authentication via `ticktick-py`
-- Docker support for self-hosted deployment
+
+## Available MCP Tools
+
+### Task Management
+
+| Tool | Description |
+|------|-------------|
+| `create_task` | Create a new task with optional reminders, subtasks, dates, timezone |
+| `list_tasks` | List all tasks or filter by project |
+| `get_task` | Retrieve a single task by ID |
+| `update_task` | Update task properties (title, dates, reminders, subtasks, etc.) |
+| `complete_task` | Mark a task as complete |
+| `delete_task` | Delete a task |
+
+### Subtask Management
+
+| Tool | Description |
+|------|-------------|
+| `add_subtask` | Add a subtask/checklist item to an existing task |
+| `complete_subtask` | Mark a subtask as complete |
+
+### Project Management
+
+| Tool | Description |
+|------|-------------|
+| `list_projects` | List all projects/lists |
+
+### Common Parameters
+
+**Dates:** Use `YYYY-MM-DD` for all-day tasks or `YYYY-MM-DDTHH:MM:SS` for specific times.
+
+**Reminders:** List of RFC 5545 triggers:
+- `TRIGGER:PT0S` - At start time
+- `TRIGGER:P0DT1H0M0S` - 1 hour before
+- `TRIGGER:P1DT0H0M0S` - 1 day before
+
+**Priority levels:** `0` (none), `1` (low), `3` (medium), `5` (high)
+
+**Match modes:** When searching by title:
+- `exact` - Title must match exactly (case-insensitive)
+- `partial` - Title contains search term (default)
+- `fuzzy` - Allows typos using Levenshtein distance
+
+### Limitations (Open API v1)
+
+The following features require the undocumented V2 API and are **not supported**:
+- Inbox project access (use named projects like "Privat" instead)
+- Tag management
+- Listing completed tasks
+- Server-side search
+
+See [v2-api-investigation.md](conductor/tracks/mcp-tools-enhancement_20260131/v2-api-investigation.md) for details.
 
 ## Setup
 
