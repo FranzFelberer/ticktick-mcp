@@ -25,11 +25,11 @@
 - [x] Implement all new parameters in update_task tool
 - [x] Verify tests pass and coverage >80%
 
-### Task 1.5: Implement get_task tool (AC-007)
-- [ ] Write failing tests for get_task by project and task ID
-- [ ] Add get_task method to TickTickOpenAPIClient
-- [ ] Implement get_task MCP tool
-- [ ] Verify tests pass and coverage >80%
+### Task 1.5: Implement get_task tool (AC-007) [a8399d3]
+- [x] Write failing tests for get_task by project and task ID
+- [x] Add get_task method to TickTickOpenAPIClient
+- [x] Implement get_task MCP tool
+- [x] Verify tests pass and coverage >80%
 
 ### Task 1.6: Implement subtask management tools (AC-008, AC-009)
 - [ ] Write failing tests for add_subtask and complete_subtask tools
