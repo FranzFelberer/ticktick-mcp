@@ -31,11 +31,11 @@
 - [x] Implement get_task MCP tool
 - [x] Verify tests pass and coverage >80%
 
-### Task 1.6: Implement subtask management tools (AC-008, AC-009)
-- [ ] Write failing tests for add_subtask and complete_subtask tools
-- [ ] Implement add_subtask tool (adds subtask to existing task via update)
-- [ ] Implement complete_subtask tool (marks subtask complete via update)
-- [ ] Verify tests pass and coverage >80%
+### Task 1.6: Implement subtask management tools (AC-008, AC-009) [68ca13e]
+- [x] Write failing tests for add_subtask and complete_subtask tools
+- [x] Implement add_subtask tool (adds subtask to existing task via update)
+- [x] Implement complete_subtask tool (marks subtask complete via update)
+- [x] Verify tests pass and coverage >80%
 
 ### Task 1.7: Conductor - User Manual Verification 'Phase 1' (Protocol in workflow.md)
 
