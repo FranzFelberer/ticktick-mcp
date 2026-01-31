@@ -17,14 +17,14 @@
 
 ## Phase 2: Module extrahieren (Utils & Models)
 
-### Task 2.1: Utils-Modul erstellen (AC-004)
-- [ ] Write failing tests für utils-Funktionen
-- [ ] Neues Modul `src/ticktick_mcp_py/utils.py` erstellen
-- [ ] `format_date`, `format_date_for_api` extrahieren
-- [ ] `format_api_error` extrahieren
-- [ ] `levenshtein_distance`, `find_task_by_title` extrahieren
-- [ ] `call_with_retry` extrahieren (später async anpassen)
-- [ ] Tests verifizieren und Coverage >80%
+### Task 2.1: Utils-Modul erstellen (AC-004) ✓
+- [x] Write failing tests für utils-Funktionen
+- [x] Neues Modul `src/ticktick_mcp_py/utils.py` erstellen
+- [x] `format_date`, `format_date_for_api` extrahieren
+- [x] `format_api_error` extrahieren
+- [x] `levenshtein_distance`, `find_task_by_title` extrahieren
+- [~] `call_with_retry` extrahieren (später async anpassen) - deferred to Phase 3
+- [x] Tests verifizieren und Coverage >80% (94% achieved)
 
 ### Task 2.2: Models-Modul erstellen (AC-005)
 - [ ] Write failing tests für Pydantic-Models
