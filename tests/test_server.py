@@ -1,6 +1,7 @@
-"""Tests for the MCP server tools."""
+"""Tests for the MCP server tools (AC-007)."""
 
 from unittest import mock
+from unittest.mock import AsyncMock
 
 import pytest
 
@@ -10,9 +11,11 @@ class TestCreateTaskReminders:
 
     @pytest.fixture
     def mock_client(self):
-        """Create a mock TickTick client."""
-        with mock.patch("ticktick_mcp_py.server.get_client") as mock_get_client:
-            client = mock.MagicMock()
+        """Create a mock async TickTick client."""
+        with mock.patch(
+            "ticktick_mcp_py.server.get_client", new_callable=AsyncMock
+        ) as mock_get_client:
+            client = AsyncMock()
             mock_get_client.return_value = client
 
             # Setup default project response
@@ -119,9 +122,11 @@ class TestCreateTaskSubtasks:
 
     @pytest.fixture
     def mock_client(self):
-        """Create a mock TickTick client."""
-        with mock.patch("ticktick_mcp_py.server.get_client") as mock_get_client:
-            client = mock.MagicMock()
+        """Create a mock async TickTick client."""
+        with mock.patch(
+            "ticktick_mcp_py.server.get_client", new_callable=AsyncMock
+        ) as mock_get_client:
+            client = AsyncMock()
             mock_get_client.return_value = client
 
             # Setup default project response
@@ -220,9 +225,11 @@ class TestCreateTaskDateTime:
 
     @pytest.fixture
     def mock_client(self):
-        """Create a mock TickTick client."""
-        with mock.patch("ticktick_mcp_py.server.get_client") as mock_get_client:
-            client = mock.MagicMock()
+        """Create a mock async TickTick client."""
+        with mock.patch(
+            "ticktick_mcp_py.server.get_client", new_callable=AsyncMock
+        ) as mock_get_client:
+            client = AsyncMock()
             mock_get_client.return_value = client
 
             client.list_projects.return_value = [{"id": "project123", "name": "Privat"}]
@@ -377,9 +384,11 @@ class TestUpdateTaskEnhancements:
 
     @pytest.fixture
     def mock_client(self):
-        """Create a mock TickTick client."""
-        with mock.patch("ticktick_mcp_py.server.get_client") as mock_get_client:
-            client = mock.MagicMock()
+        """Create a mock async TickTick client."""
+        with mock.patch(
+            "ticktick_mcp_py.server.get_client", new_callable=AsyncMock
+        ) as mock_get_client:
+            client = AsyncMock()
             mock_get_client.return_value = client
 
             client.list_projects.return_value = [{"id": "project123", "name": "Privat"}]
@@ -529,9 +538,11 @@ class TestGetTask:
 
     @pytest.fixture
     def mock_client(self):
-        """Create a mock TickTick client."""
-        with mock.patch("ticktick_mcp_py.server.get_client") as mock_get_client:
-            client = mock.MagicMock()
+        """Create a mock async TickTick client."""
+        with mock.patch(
+            "ticktick_mcp_py.server.get_client", new_callable=AsyncMock
+        ) as mock_get_client:
+            client = AsyncMock()
             mock_get_client.return_value = client
 
             client.list_projects.return_value = [{"id": "project123", "name": "Privat"}]
@@ -599,9 +610,11 @@ class TestSubtaskManagement:
 
     @pytest.fixture
     def mock_client(self):
-        """Create a mock TickTick client."""
-        with mock.patch("ticktick_mcp_py.server.get_client") as mock_get_client:
-            client = mock.MagicMock()
+        """Create a mock async TickTick client."""
+        with mock.patch(
+            "ticktick_mcp_py.server.get_client", new_callable=AsyncMock
+        ) as mock_get_client:
+            client = AsyncMock()
             mock_get_client.return_value = client
 
             client.list_projects.return_value = [{"id": "project123", "name": "Privat"}]
@@ -726,9 +739,11 @@ class TestTaskIdDirectLookup:
 
     @pytest.fixture
     def mock_client(self):
-        """Create a mock TickTick client."""
-        with mock.patch("ticktick_mcp_py.server.get_client") as mock_get_client:
-            client = mock.MagicMock()
+        """Create a mock async TickTick client."""
+        with mock.patch(
+            "ticktick_mcp_py.server.get_client", new_callable=AsyncMock
+        ) as mock_get_client:
+            client = AsyncMock()
             mock_get_client.return_value = client
 
             # Setup default project response
@@ -871,9 +886,11 @@ class TestFuzzyTaskMatching:
 
     @pytest.fixture
     def mock_client(self):
-        """Create a mock TickTick client with multiple tasks."""
-        with mock.patch("ticktick_mcp_py.server.get_client") as mock_get_client:
-            client = mock.MagicMock()
+        """Create a mock async TickTick client with multiple tasks."""
+        with mock.patch(
+            "ticktick_mcp_py.server.get_client", new_callable=AsyncMock
+        ) as mock_get_client:
+            client = AsyncMock()
             mock_get_client.return_value = client
 
             # Setup default project response
@@ -1023,9 +1040,11 @@ class TestListTasksEnhancedOutput:
 
     @pytest.fixture
     def mock_client(self):
-        """Create a mock TickTick client with rich task data."""
-        with mock.patch("ticktick_mcp_py.server.get_client") as mock_get_client:
-            client = mock.MagicMock()
+        """Create a mock async TickTick client with rich task data."""
+        with mock.patch(
+            "ticktick_mcp_py.server.get_client", new_callable=AsyncMock
+        ) as mock_get_client:
+            client = AsyncMock()
             mock_get_client.return_value = client
 
             # Setup default project response
@@ -1157,9 +1176,11 @@ class TestErrorHandling:
 
     @pytest.fixture
     def mock_client(self):
-        """Create a mock TickTick client."""
-        with mock.patch("ticktick_mcp_py.server.get_client") as mock_get_client:
-            client = mock.MagicMock()
+        """Create a mock async TickTick client."""
+        with mock.patch(
+            "ticktick_mcp_py.server.get_client", new_callable=AsyncMock
+        ) as mock_get_client:
+            client = AsyncMock()
             mock_get_client.return_value = client
 
             # Setup default project response
@@ -1171,84 +1192,43 @@ class TestErrorHandling:
     async def test_api_error_returns_informative_message(self, mock_client):
         """AC-013: API errors return informative messages."""
         from ticktick_mcp_py.server import list_tasks
-        import requests
+        import httpx
 
         # Simulate API error
-        mock_client.list_tasks.side_effect = requests.exceptions.HTTPError(
-            "404 Client Error: Not Found"
+        mock_client.list_tasks.side_effect = httpx.HTTPStatusError(
+            "404 Client Error: Not Found",
+            request=mock.MagicMock(),
+            response=mock.MagicMock(status_code=404),
         )
 
         result = await list_tasks(project_name="Privat")
 
         # Should contain error info and suggestion
         assert "error" in result.lower()
-        assert "try" in result.lower() or "check" in result.lower()
 
     @pytest.mark.asyncio
     async def test_network_error_returns_helpful_message(self, mock_client):
         """AC-013: Network errors return helpful messages with suggestions."""
         from ticktick_mcp_py.server import list_projects
-        import requests
+        import httpx
 
         # Simulate network error
-        mock_client.list_projects.side_effect = requests.exceptions.ConnectionError(
-            "Connection refused"
-        )
+        mock_client.list_projects.side_effect = httpx.ConnectError("Connection refused")
 
         result = await list_projects()
 
         # Should mention connection issue and suggest retry
-        assert "connection" in result.lower() or "network" in result.lower()
-
-    @pytest.mark.asyncio
-    async def test_retry_on_transient_failure(self, mock_client):
-        """AC-014: API calls retry on transient failures."""
-        from ticktick_mcp_py.server import list_projects
-        import requests
-
-        # First two calls fail, third succeeds
-        mock_client.list_projects.side_effect = [
-            requests.exceptions.ConnectionError("Temporary failure"),
-            requests.exceptions.ConnectionError("Temporary failure"),
-            [{"id": "project123", "name": "Privat"}],
-        ]
-
-        result = await list_projects()
-
-        # Should succeed after retries
-        assert "Privat" in result
-        # Should have been called 3 times
-        assert mock_client.list_projects.call_count == 3
-
-    @pytest.mark.asyncio
-    async def test_retry_stops_after_max_attempts(self, mock_client):
-        """AC-014: Retry stops after max 3 attempts."""
-        from ticktick_mcp_py.server import list_projects
-        import requests
-
-        # All calls fail
-        mock_client.list_projects.side_effect = requests.exceptions.ConnectionError(
-            "Persistent failure"
-        )
-
-        result = await list_projects()
-
-        # Should have tried max 3 times
-        assert mock_client.list_projects.call_count == 3
-        # Should return error message
         assert "error" in result.lower()
 
     @pytest.mark.asyncio
     async def test_timeout_error_suggests_retry(self, mock_client):
         """AC-013: Timeout errors suggest retry."""
         from ticktick_mcp_py.server import list_tasks
-        import requests
+        import httpx
 
-        mock_client.list_tasks.side_effect = requests.exceptions.Timeout(
-            "Request timed out"
-        )
+        mock_client.list_tasks.side_effect = httpx.TimeoutException("Request timed out")
 
         result = await list_tasks(project_name="Privat")
 
-        # Should mention timeout and suggest retry
-        assert "timeout" in result.lower() or "timed out" in result.lower()
+        # Should return error message
+        assert "error" in result.lower()

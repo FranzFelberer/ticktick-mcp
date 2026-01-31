@@ -68,18 +68,19 @@
 
 ## Phase 4: Server refactoren
 
-### Task 4.1: Server.py auf neue Module umstellen (AC-006)
-- [ ] Imports von `utils`, `models`, `client` hinzufügen
-- [ ] Alte Inline-Funktionen durch Imports ersetzen
-- [ ] `get_client()` auf async Singleton umstellen
-- [ ] Alle Tool-Funktionen auf async client umstellen
-- [ ] Alte `TickTickOpenAPIClient` Klasse entfernen
-- [ ] Alte Hilfsfunktionen entfernen
+### Task 4.1: Server.py auf neue Module umstellen (AC-006) ✓
+- [x] Imports von `utils`, `models`, `client` hinzufügen
+- [x] Alte Inline-Funktionen durch Imports ersetzen
+- [x] `get_client()` auf async Singleton umstellen
+- [x] Alle Tool-Funktionen auf async client umstellen
+- [x] Alte `TickTickOpenAPIClient` Klasse entfernen
+- [x] Alte Hilfsfunktionen entfernen
+- [x] Server.py reduced from 974 to 685 lines
 
-### Task 4.2: Tests anpassen und verifizieren (AC-007, AC-008)
-- [ ] Test-Imports aktualisieren
-- [ ] Mocks für async client anpassen
-- [ ] Alle Tests ausführen und Fehler beheben
-- [ ] Coverage-Report generieren (>80%)
+### Task 4.2: Tests anpassen und verifizieren (AC-007, AC-008) ✓
+- [x] Test-Imports aktualisieren
+- [x] Mocks für async client anpassen (AsyncMock)
+- [x] Alle Tests ausführen und Fehler beheben (117 passed)
+- [x] Coverage-Report generieren (88% total)
 
 ### Task 4.3: Conductor - User Manual Verification 'Phase 4' (Protocol in workflow.md)
