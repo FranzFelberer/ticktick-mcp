@@ -414,3 +414,165 @@ class TestCreateTaskDateTime:
         assert "isAllDay" in call_args
         assert call_args["timeZone"] == "Europe/London"
         assert call_args["isAllDay"] is False
+
+
+class TestUpdateTaskEnhancements:
+    """Test suite for update_task new parameters (AC-006)."""
+
+    @pytest.fixture
+    def mock_client(self):
+        """Create a mock TickTick client."""
+        with mock.patch("ticktick_mcp_py.server.get_client") as mock_get_client:
+            client = mock.MagicMock()
+            mock_get_client.return_value = client
+
+            client.list_projects.return_value = [
+                {"id": "project123", "name": "Inbox"}
+            ]
+
+            # Existing task to update
+            client.list_tasks.return_value = [
+                {
+                    "id": "task123",
+                    "title": "Existing Task",
+                    "projectId": "project123",
+                    "content": "Original content",
+                    "priority": 0,
+                    "status": 0
+                }
+            ]
+
+            client.update_task.return_value = {
+                "id": "task123",
+                "title": "Existing Task",
+                "projectId": "project123"
+            }
+
+            yield client
+
+    @pytest.mark.asyncio
+    async def test_update_task_with_reminders(self, mock_client):
+        """AC-006: update_task accepts new_reminders parameter."""
+        from ticktick_mcp_py.server import update_task
+
+        reminders = ["TRIGGER:PT0S", "TRIGGER:P0DT1H0M0S"]
+
+        result = await update_task(
+            task_title="Existing Task",
+            project_name="Inbox",
+            new_reminders=reminders
+        )
+
+        assert "Task updated" in result
+        call_args = mock_client.update_task.call_args[0][1]
+        assert "reminders" in call_args
+        assert call_args["reminders"] == reminders
+
+    @pytest.mark.asyncio
+    async def test_update_task_with_items(self, mock_client):
+        """AC-006: update_task accepts new_items parameter for subtasks."""
+        from ticktick_mcp_py.server import update_task
+
+        items = [{"title": "Subtask 1"}, {"title": "Subtask 2"}]
+
+        result = await update_task(
+            task_title="Existing Task",
+            project_name="Inbox",
+            new_items=items
+        )
+
+        assert "Task updated" in result
+        call_args = mock_client.update_task.call_args[0][1]
+        assert "items" in call_args
+        assert call_args["items"] == items
+
+    @pytest.mark.asyncio
+    async def test_update_task_with_start_date(self, mock_client):
+        """AC-006: update_task accepts new_start_date parameter."""
+        from ticktick_mcp_py.server import update_task
+
+        result = await update_task(
+            task_title="Existing Task",
+            project_name="Inbox",
+            new_start_date="2026-03-01"
+        )
+
+        assert "Task updated" in result
+        call_args = mock_client.update_task.call_args[0][1]
+        assert "startDate" in call_args
+        assert "2026-03-01" in call_args["startDate"]
+
+    @pytest.mark.asyncio
+    async def test_update_task_with_due_date(self, mock_client):
+        """AC-006: update_task accepts new_due_date using dueDate field."""
+        from ticktick_mcp_py.server import update_task
+
+        result = await update_task(
+            task_title="Existing Task",
+            project_name="Inbox",
+            new_due_date="2026-03-05"
+        )
+
+        assert "Task updated" in result
+        call_args = mock_client.update_task.call_args[0][1]
+        assert "dueDate" in call_args
+        assert "2026-03-05" in call_args["dueDate"]
+
+    @pytest.mark.asyncio
+    async def test_update_task_with_time_zone(self, mock_client):
+        """AC-006: update_task accepts new_time_zone parameter."""
+        from ticktick_mcp_py.server import update_task
+
+        result = await update_task(
+            task_title="Existing Task",
+            project_name="Inbox",
+            new_time_zone="America/New_York"
+        )
+
+        assert "Task updated" in result
+        call_args = mock_client.update_task.call_args[0][1]
+        assert "timeZone" in call_args
+        assert call_args["timeZone"] == "America/New_York"
+
+    @pytest.mark.asyncio
+    async def test_update_task_with_all_day(self, mock_client):
+        """AC-006: update_task accepts new_all_day parameter."""
+        from ticktick_mcp_py.server import update_task
+
+        result = await update_task(
+            task_title="Existing Task",
+            project_name="Inbox",
+            new_all_day=True
+        )
+
+        assert "Task updated" in result
+        call_args = mock_client.update_task.call_args[0][1]
+        assert "isAllDay" in call_args
+        assert call_args["isAllDay"] is True
+
+    @pytest.mark.asyncio
+    async def test_update_task_with_all_new_parameters(self, mock_client):
+        """AC-006: update_task handles all new parameters together."""
+        from ticktick_mcp_py.server import update_task
+
+        result = await update_task(
+            task_title="Existing Task",
+            project_name="Inbox",
+            new_title="Updated Task",
+            new_reminders=["TRIGGER:PT0S"],
+            new_items=[{"title": "New subtask"}],
+            new_start_date="2026-03-01T09:00:00",
+            new_due_date="2026-03-01T17:00:00",
+            new_time_zone="Europe/Paris",
+            new_all_day=False
+        )
+
+        assert "Task updated" in result
+        call_args = mock_client.update_task.call_args[0][1]
+        assert call_args["title"] == "Updated Task"
+        assert "reminders" in call_args
+        assert "items" in call_args
+        assert "startDate" in call_args
+        assert "dueDate" in call_args
+        assert call_args["timeZone"] == "Europe/Paris"
+        assert call_args["isAllDay"] is False

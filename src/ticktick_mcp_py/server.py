@@ -295,7 +295,12 @@ async def update_task(
     new_content: Optional[str] = None,
     new_title: Optional[str] = None,
     new_priority: Optional[int] = None,
-    new_due_date: Optional[str] = None
+    new_start_date: Optional[str] = None,
+    new_due_date: Optional[str] = None,
+    new_time_zone: Optional[str] = None,
+    new_all_day: Optional[bool] = None,
+    new_reminders: Optional[List[str]] = None,
+    new_items: Optional[List[Dict[str, Any]]] = None
 ) -> str:
     """
     Updates an existing task by finding it by title and project name.
@@ -306,7 +311,12 @@ async def update_task(
         new_content: New description/content to set (appends to existing if content exists)
         new_title: New title for the task
         new_priority: New priority level (0: None, 1: Low, 3: Medium, 5: High)
-        new_due_date: New due date in format YYYY-MM-DD
+        new_start_date: New start date/time (YYYY-MM-DD or YYYY-MM-DDTHH:MM:SS)
+        new_due_date: New due date/time (YYYY-MM-DD or YYYY-MM-DDTHH:MM:SS)
+        new_time_zone: New timezone (e.g., 'America/Los_Angeles')
+        new_all_day: Whether this is an all-day task (True/False)
+        new_reminders: New list of reminder triggers (replaces existing)
+        new_items: New list of subtasks (replaces existing)
     """
     client = get_client()
 
@@ -350,11 +360,26 @@ async def update_task(
     if new_priority is not None:
         update_data['priority'] = new_priority
 
+    if new_start_date:
+        update_data['startDate'] = format_date_for_api(new_start_date)
+
     if new_due_date:
-        update_data['startDate'] = f"{new_due_date}T00:00:00+0000"
+        update_data['dueDate'] = format_date_for_api(new_due_date)
+
+    if new_time_zone:
+        update_data['timeZone'] = new_time_zone
+
+    if new_all_day is not None:
+        update_data['isAllDay'] = new_all_day
+
+    if new_reminders is not None:
+        update_data['reminders'] = new_reminders
+
+    if new_items is not None:
+        update_data['items'] = new_items
 
     # Preserve other fields
-    for field in ['status', 'sortOrder', 'timeZone', 'dueDate', 'priority', 'startDate']:
+    for field in ['status', 'sortOrder', 'timeZone', 'dueDate', 'priority', 'startDate', 'reminders', 'items', 'isAllDay']:
         if field in task and field not in update_data:
             update_data[field] = task[field]
 
