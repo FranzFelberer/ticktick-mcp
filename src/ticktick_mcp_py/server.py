@@ -1,10 +1,23 @@
 import os
-from typing import Optional
+from typing import Optional, List
+from datetime import datetime
 from mcp.server.fastmcp import FastMCP
 from ticktick.oauth2 import OAuth2
 import requests
 
 from ticktick_mcp_py.config import get_credentials, get_token_cache_path
+
+
+def format_date(date_str: Optional[str]) -> Optional[str]:
+    """Format a TickTick date string to a readable format."""
+    if not date_str:
+        return None
+    try:
+        # Parse ISO format: 2026-02-13T00:00:00.000+0000
+        dt = datetime.fromisoformat(date_str.replace('+0000', '+00:00').replace('.000', ''))
+        return dt.strftime('%a %d %b %y')
+    except (ValueError, AttributeError):
+        return None
 
 # Initialize FastMCP
 mcp = FastMCP("TickTick-Py")
@@ -18,7 +31,9 @@ class TickTickOpenAPIClient:
         self.access_token = access_token
         self.headers = {
             'Authorization': f'Bearer {access_token}',
-            'Content-Type': 'application/json'
+            'Content-Type': 'application/json',
+            'Cache-Control': 'no-cache, no-store, must-revalidate',
+            'Pragma': 'no-cache'
         }
 
     def list_projects(self):
@@ -109,7 +124,8 @@ async def create_task(
     content: Optional[str] = None,
     priority: int = 0,
     due_date: Optional[str] = None,
-    repeat: Optional[str] = None
+    repeat: Optional[str] = None,
+    reminders: Optional[List[str]] = None
 ) -> str:
     """
     Creates a task in TickTick.
@@ -121,6 +137,7 @@ async def create_task(
         priority: Priority level (0: None, 1: Low, 3: Medium, 5: High)
         due_date: Due date in format YYYY-MM-DD
         repeat: Recurrence rule (e.g., 'RRULE:FREQ=MONTHLY;INTERVAL=3' for every 3 months)
+        reminders: List of reminder triggers (e.g., ['TRIGGER:PT0S', 'TRIGGER:P0DT1H0M0S'])
     """
     client = get_client()
 
@@ -150,6 +167,9 @@ async def create_task(
 
     if repeat:
         task_data["repeatFlag"] = repeat
+
+    if reminders:
+        task_data["reminders"] = reminders
 
     created_task = client.create_task(task_data)
     return f"Task created: {created_task.get('title')} (ID: {created_task.get('id')})"
@@ -212,12 +232,20 @@ async def list_tasks(project_name: Optional[str] = None) -> str:
         elif priority == 1:
             priority_str = " [LOW]"
 
+        # Format due date from API (use dueDate or startDate)
+        due_date_str = ""
+        due_date = task.get('dueDate') or task.get('startDate')
+        if due_date:
+            formatted = format_date(due_date)
+            if formatted:
+                due_date_str = f" ({formatted})"
+
         # Add project name if showing all tasks
         project_info = ""
         if not project_name and '_project_name' in task:
             project_info = f" [{task['_project_name']}]"
 
-        result.append(f"{status} {title}{priority_str}{project_info}")
+        result.append(f"{status} {title}{due_date_str}{priority_str}{project_info}")
 
     return "\n".join(result)
 
@@ -256,7 +284,12 @@ async def update_task(
     task = next((t for t in tasks if t['title'].lower() == task_title.lower()), None)
 
     if not task:
-        return f"Task '{task_title}' not found in project '{project_name}'"
+        # Try partial match (contains)
+        task = next((t for t in tasks if task_title.lower() in t['title'].lower()), None)
+
+    if not task:
+        available_titles = [t['title'] for t in tasks[:10]]  # Show first 10
+        return f"Task '{task_title}' not found in project '{project_name}'. Available tasks: {available_titles}"
 
     task_id = task['id']
 
@@ -316,7 +349,12 @@ async def complete_task(
     task = next((t for t in tasks if t['title'].lower() == task_title.lower()), None)
 
     if not task:
-        return f"Task '{task_title}' not found in project '{project_name}'"
+        # Try partial match (contains)
+        task = next((t for t in tasks if task_title.lower() in t['title'].lower()), None)
+
+    if not task:
+        available_titles = [t['title'] for t in tasks[:10]]
+        return f"Task '{task_title}' not found in project '{project_name}'. Available tasks: {available_titles}"
 
     task_id = task['id']
     project_id = project['id']
@@ -352,7 +390,12 @@ async def delete_task(
     task = next((t for t in tasks if t['title'].lower() == task_title.lower()), None)
 
     if not task:
-        return f"Task '{task_title}' not found in project '{project_name}'"
+        # Try partial match (contains)
+        task = next((t for t in tasks if task_title.lower() in t['title'].lower()), None)
+
+    if not task:
+        available_titles = [t['title'] for t in tasks[:10]]
+        return f"Task '{task_title}' not found in project '{project_name}'. Available tasks: {available_titles}"
 
     task_id = task['id']
     project_id = project['id']
