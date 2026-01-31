@@ -1,0 +1,40 @@
+# Plan: Advanced Filtering
+
+## Phase 1: Filter-Infrastruktur
+
+### Task 1.1: Filter-Modul erstellen (AC-006)
+- [ ] Write failing tests für Filter-Funktionen
+- [ ] Neues Modul `src/ticktick_mcp_py/filters.py` erstellen
+- [ ] `filter_by_priority(tasks, priority)` implementieren
+- [ ] `filter_by_due_date(tasks, due)` implementieren
+- [ ] `filter_by_status(tasks, status)` implementieren
+- [ ] `apply_filters(tasks, **filters)` Kombinator implementieren
+- [ ] Tests verifizieren und Coverage >80%
+
+### Task 1.2: Conductor - User Manual Verification 'Phase 1' (Protocol in workflow.md)
+
+---
+
+## Phase 2: list_tasks erweitern
+
+### Task 2.1: Parameter zu list_tasks hinzufügen (AC-001, AC-002, AC-003, AC-004, AC-005)
+- [ ] Write failing tests für neue Parameter
+- [ ] `priority` Parameter hinzufügen (Optional[str])
+- [ ] `due` Parameter hinzufügen (Optional[str])
+- [ ] `status` Parameter hinzufügen (Optional[str], default="active")
+- [ ] Filter-Logik in list_tasks integrieren
+- [ ] Abwärtskompatibilität verifizieren
+- [ ] Tests verifizieren und Coverage >80%
+
+### Task 2.2: Conductor - User Manual Verification 'Phase 2' (Protocol in workflow.md)
+
+---
+
+## Phase 3: Dokumentation
+
+### Task 3.1: README und Docstrings aktualisieren (AC-007, AC-008)
+- [ ] Docstring von list_tasks aktualisieren
+- [ ] README.md mit Filter-Beispielen erweitern
+- [ ] Coverage-Report generieren (>80%)
+
+### Task 3.2: Conductor - User Manual Verification 'Phase 3' (Protocol in workflow.md)
