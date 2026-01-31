@@ -142,7 +142,7 @@
 
 ## Documentation
 
-### Task D.1: Update README with new tools
-- [ ] Document all new MCP tools and parameters
-- [ ] Add usage examples for reminders, subtasks, date/time
-- [ ] Document V2 API features (if implemented) with stability warnings
+### Task D.1: Update README with new tools [463c714]
+- [x] Document all new MCP tools and parameters
+- [x] Add usage examples for reminders, subtasks, date/time
+- [x] Document V1 API limitations with link to investigation report

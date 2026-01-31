@@ -3,3 +3,12 @@
 This file tracks all major tracks for the project. Each track has its own detailed plan in its respective folder.
 
 ---
+
+## [x] Track: MCP Tools Enhancement ✓
+*Link: [./tracks/mcp-tools-enhancement_20260131/](./tracks/mcp-tools-enhancement_20260131/)*
+
+**Status:** Complete
+- Phase 1: Open API Features - COMPLETE (9 ACs implemented)
+- Phase 2: Developer Experience - COMPLETE (5 ACs implemented)
+- Phase 3: V2 API Investigation - COMPLETE (investigated, NOT FEASIBLE due to security)
+- Documentation: COMPLETE
