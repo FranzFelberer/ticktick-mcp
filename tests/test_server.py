@@ -660,3 +660,132 @@ class TestGetTask:
 
         assert "Test Task" in result
         mock_client.get_task.assert_called_once_with("project123", "task123")
+
+
+class TestSubtaskManagement:
+    """Test suite for subtask management tools (AC-008, AC-009)."""
+
+    @pytest.fixture
+    def mock_client(self):
+        """Create a mock TickTick client."""
+        with mock.patch("ticktick_mcp_py.server.get_client") as mock_get_client:
+            client = mock.MagicMock()
+            mock_get_client.return_value = client
+
+            client.list_projects.return_value = [
+                {"id": "project123", "name": "Inbox"}
+            ]
+
+            # Existing task with subtasks
+            client.list_tasks.return_value = [
+                {
+                    "id": "task123",
+                    "title": "Parent Task",
+                    "projectId": "project123",
+                    "items": [
+                        {"id": "sub1", "title": "Existing Subtask", "status": 0}
+                    ]
+                }
+            ]
+
+            client.update_task.return_value = {
+                "id": "task123",
+                "title": "Parent Task",
+                "projectId": "project123"
+            }
+
+            yield client
+
+    @pytest.mark.asyncio
+    async def test_add_subtask_to_existing_task(self, mock_client):
+        """AC-008: add_subtask adds a subtask to an existing task."""
+        from ticktick_mcp_py.server import add_subtask
+
+        result = await add_subtask(
+            task_title="Parent Task",
+            project_name="Inbox",
+            subtask_title="New Subtask"
+        )
+
+        assert "Subtask added" in result or "added" in result.lower()
+        mock_client.update_task.assert_called_once()
+        call_args = mock_client.update_task.call_args[0][1]
+        assert "items" in call_args
+        # Should contain both existing and new subtask
+        assert len(call_args["items"]) == 2
+        assert any(item["title"] == "New Subtask" for item in call_args["items"])
+
+    @pytest.mark.asyncio
+    async def test_add_subtask_to_task_without_subtasks(self, mock_client):
+        """AC-008: add_subtask works on tasks without existing subtasks."""
+        from ticktick_mcp_py.server import add_subtask
+
+        # Task without items
+        mock_client.list_tasks.return_value = [
+            {
+                "id": "task123",
+                "title": "Parent Task",
+                "projectId": "project123",
+                "items": []
+            }
+        ]
+
+        result = await add_subtask(
+            task_title="Parent Task",
+            project_name="Inbox",
+            subtask_title="First Subtask"
+        )
+
+        assert "added" in result.lower()
+        call_args = mock_client.update_task.call_args[0][1]
+        assert len(call_args["items"]) == 1
+        assert call_args["items"][0]["title"] == "First Subtask"
+
+    @pytest.mark.asyncio
+    async def test_complete_subtask(self, mock_client):
+        """AC-009: complete_subtask marks a subtask as complete."""
+        from ticktick_mcp_py.server import complete_subtask
+
+        result = await complete_subtask(
+            task_title="Parent Task",
+            project_name="Inbox",
+            subtask_title="Existing Subtask"
+        )
+
+        assert "completed" in result.lower()
+        mock_client.update_task.assert_called_once()
+        call_args = mock_client.update_task.call_args[0][1]
+        assert "items" in call_args
+        # Subtask should be marked as complete (status=1)
+        completed_subtask = next(
+            (item for item in call_args["items"] if item["title"] == "Existing Subtask"),
+            None
+        )
+        assert completed_subtask is not None
+        assert completed_subtask["status"] == 1
+
+    @pytest.mark.asyncio
+    async def test_complete_subtask_not_found(self, mock_client):
+        """AC-009: complete_subtask handles subtask not found."""
+        from ticktick_mcp_py.server import complete_subtask
+
+        result = await complete_subtask(
+            task_title="Parent Task",
+            project_name="Inbox",
+            subtask_title="NonExistent Subtask"
+        )
+
+        assert "not found" in result.lower()
+
+    @pytest.mark.asyncio
+    async def test_add_subtask_task_not_found(self, mock_client):
+        """AC-008: add_subtask handles task not found."""
+        from ticktick_mcp_py.server import add_subtask
+
+        result = await add_subtask(
+            task_title="NonExistent Task",
+            project_name="Inbox",
+            subtask_title="New Subtask"
+        )
+
+        assert "not found" in result.lower()

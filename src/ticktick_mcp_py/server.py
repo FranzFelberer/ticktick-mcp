@@ -470,6 +470,134 @@ async def update_task(
     updated_task = client.update_task(task_id, update_data)
     return f"Task updated: {updated_task.get('title')}"
 
+
+@mcp.tool()
+async def add_subtask(
+    task_title: str,
+    project_name: str,
+    subtask_title: str
+) -> str:
+    """
+    Adds a subtask to an existing task.
+
+    Args:
+        task_title: The title of the parent task
+        project_name: Name of the project containing the task
+        subtask_title: Title of the new subtask to add
+    """
+    client = get_client()
+
+    # Find project
+    projects = client.list_projects()
+    project = next((p for p in projects if p['name'].lower() == project_name.lower()), None)
+
+    if not project:
+        available_projects = ", ".join([p['name'] for p in projects])
+        return f"Project '{project_name}' not found. Available projects: {available_projects}"
+
+    # Get tasks in project
+    tasks = client.list_tasks(project['id'])
+    task = next((t for t in tasks if t['title'].lower() == task_title.lower()), None)
+
+    if not task:
+        task = next((t for t in tasks if task_title.lower() in t['title'].lower()), None)
+
+    if not task:
+        available_titles = [t['title'] for t in tasks[:10]]
+        return f"Task '{task_title}' not found in project '{project_name}'. Available tasks: {available_titles}"
+
+    task_id = task['id']
+
+    # Get existing items and add new one
+    existing_items = task.get('items', []) or []
+    new_item = {"title": subtask_title, "status": 0}
+    updated_items = existing_items + [new_item]
+
+    # Build update data
+    update_data = {
+        "id": task_id,
+        "projectId": project['id'],
+        "title": task.get('title'),
+        "items": updated_items
+    }
+
+    # Preserve other fields
+    for field in ['status', 'sortOrder', 'timeZone', 'dueDate', 'priority', 'startDate', 'reminders', 'isAllDay', 'content']:
+        if field in task:
+            update_data[field] = task[field]
+
+    client.update_task(task_id, update_data)
+    return f"Subtask added: '{subtask_title}' to task '{task.get('title')}'"
+
+
+@mcp.tool()
+async def complete_subtask(
+    task_title: str,
+    project_name: str,
+    subtask_title: str
+) -> str:
+    """
+    Marks a subtask as complete.
+
+    Args:
+        task_title: The title of the parent task
+        project_name: Name of the project containing the task
+        subtask_title: Title of the subtask to complete
+    """
+    client = get_client()
+
+    # Find project
+    projects = client.list_projects()
+    project = next((p for p in projects if p['name'].lower() == project_name.lower()), None)
+
+    if not project:
+        available_projects = ", ".join([p['name'] for p in projects])
+        return f"Project '{project_name}' not found. Available projects: {available_projects}"
+
+    # Get tasks in project
+    tasks = client.list_tasks(project['id'])
+    task = next((t for t in tasks if t['title'].lower() == task_title.lower()), None)
+
+    if not task:
+        task = next((t for t in tasks if task_title.lower() in t['title'].lower()), None)
+
+    if not task:
+        available_titles = [t['title'] for t in tasks[:10]]
+        return f"Task '{task_title}' not found in project '{project_name}'. Available tasks: {available_titles}"
+
+    task_id = task['id']
+
+    # Find and update the subtask
+    existing_items = task.get('items', []) or []
+    subtask_found = False
+
+    for item in existing_items:
+        if item.get('title', '').lower() == subtask_title.lower():
+            item['status'] = 1  # Mark as complete
+            subtask_found = True
+            break
+
+    if not subtask_found:
+        available_subtasks = [item.get('title', 'Untitled') for item in existing_items]
+        return f"Subtask '{subtask_title}' not found in task '{task.get('title')}'. Available subtasks: {available_subtasks}"
+
+    # Build update data
+    update_data = {
+        "id": task_id,
+        "projectId": project['id'],
+        "title": task.get('title'),
+        "items": existing_items
+    }
+
+    # Preserve other fields
+    for field in ['status', 'sortOrder', 'timeZone', 'dueDate', 'priority', 'startDate', 'reminders', 'isAllDay', 'content']:
+        if field in task:
+            update_data[field] = task[field]
+
+    client.update_task(task_id, update_data)
+    return f"Subtask completed: '{subtask_title}' in task '{task.get('title')}'"
+
+
 @mcp.tool()
 async def complete_task(
     task_title: str,
