@@ -1,5 +1,5 @@
 import os
-from typing import Optional, List
+from typing import Optional, List, Dict, Any
 from datetime import datetime
 from mcp.server.fastmcp import FastMCP
 from ticktick.oauth2 import OAuth2
@@ -125,7 +125,8 @@ async def create_task(
     priority: int = 0,
     due_date: Optional[str] = None,
     repeat: Optional[str] = None,
-    reminders: Optional[List[str]] = None
+    reminders: Optional[List[str]] = None,
+    items: Optional[List[Dict[str, Any]]] = None
 ) -> str:
     """
     Creates a task in TickTick.
@@ -138,6 +139,7 @@ async def create_task(
         due_date: Due date in format YYYY-MM-DD
         repeat: Recurrence rule (e.g., 'RRULE:FREQ=MONTHLY;INTERVAL=3' for every 3 months)
         reminders: List of reminder triggers (e.g., ['TRIGGER:PT0S', 'TRIGGER:P0DT1H0M0S'])
+        items: List of subtasks (e.g., [{'title': 'Subtask 1'}, {'title': 'Subtask 2', 'status': 0}])
     """
     client = get_client()
 
@@ -170,6 +172,9 @@ async def create_task(
 
     if reminders:
         task_data["reminders"] = reminders
+
+    if items:
+        task_data["items"] = items
 
     created_task = client.create_task(task_data)
     return f"Task created: {created_task.get('title')} (ID: {created_task.get('id')})"

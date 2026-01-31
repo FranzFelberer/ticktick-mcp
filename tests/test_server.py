@@ -126,3 +126,126 @@ class TestCreateTaskReminders:
         assert "Task created" in result
         call_args = mock_client.create_task.call_args[0][0]
         assert call_args["reminders"] == reminders
+
+
+class TestCreateTaskSubtasks:
+    """Test suite for create_task subtasks/items support (AC-002)."""
+
+    @pytest.fixture
+    def mock_client(self):
+        """Create a mock TickTick client."""
+        with mock.patch("ticktick_mcp_py.server.get_client") as mock_get_client:
+            client = mock.MagicMock()
+            mock_get_client.return_value = client
+
+            # Setup default project response
+            client.list_projects.return_value = [
+                {"id": "project123", "name": "Inbox"}
+            ]
+
+            # Setup default task creation response
+            client.create_task.return_value = {
+                "id": "task123",
+                "title": "Test Task",
+                "projectId": "project123",
+                "items": []
+            }
+
+            yield client
+
+    @pytest.mark.asyncio
+    async def test_create_task_accepts_items_parameter(self, mock_client):
+        """AC-002: create_task accepts items parameter for subtasks."""
+        from ticktick_mcp_py.server import create_task
+
+        items = [
+            {"title": "Subtask 1"},
+            {"title": "Subtask 2", "status": 0}
+        ]
+
+        result = await create_task(
+            title="Test Task",
+            project_name="Inbox",
+            items=items
+        )
+
+        assert "Task created" in result
+        mock_client.create_task.assert_called_once()
+        call_args = mock_client.create_task.call_args[0][0]
+        assert "items" in call_args
+        assert call_args["items"] == items
+
+    @pytest.mark.asyncio
+    async def test_create_task_items_with_full_properties(self, mock_client):
+        """AC-002: create_task handles items with all optional properties."""
+        from ticktick_mcp_py.server import create_task
+
+        items = [
+            {
+                "title": "Subtask 1",
+                "status": 0,
+                "sortOrder": 1
+            },
+            {
+                "title": "Subtask 2",
+                "status": 1,  # completed
+                "sortOrder": 2
+            }
+        ]
+
+        result = await create_task(
+            title="Test Task",
+            project_name="Inbox",
+            items=items
+        )
+
+        assert "Task created" in result
+        call_args = mock_client.create_task.call_args[0][0]
+        assert call_args["items"] == items
+
+    @pytest.mark.asyncio
+    async def test_create_task_items_empty_list(self, mock_client):
+        """AC-002: create_task handles empty items list."""
+        from ticktick_mcp_py.server import create_task
+
+        result = await create_task(
+            title="Test Task",
+            project_name="Inbox",
+            items=[]
+        )
+
+        assert "Task created" in result
+        call_args = mock_client.create_task.call_args[0][0]
+        # Empty list should not be sent to API
+        assert "items" not in call_args or call_args.get("items") == []
+
+    @pytest.mark.asyncio
+    async def test_create_task_without_items_still_works(self, mock_client):
+        """AC-002: create_task still works without items (backward compatible)."""
+        from ticktick_mcp_py.server import create_task
+
+        result = await create_task(
+            title="Test Task",
+            project_name="Inbox"
+        )
+
+        assert "Task created" in result
+        call_args = mock_client.create_task.call_args[0][0]
+        assert "items" not in call_args or call_args.get("items") is None
+
+    @pytest.mark.asyncio
+    async def test_create_task_single_subtask(self, mock_client):
+        """AC-002: create_task handles single subtask."""
+        from ticktick_mcp_py.server import create_task
+
+        items = [{"title": "Only subtask"}]
+
+        result = await create_task(
+            title="Test Task",
+            project_name="Inbox",
+            items=items
+        )
+
+        assert "Task created" in result
+        call_args = mock_client.create_task.call_args[0][0]
+        assert call_args["items"] == items
