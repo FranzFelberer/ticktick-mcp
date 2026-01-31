@@ -1,0 +1,118 @@
+# Plan: MCP Tools Enhancement
+
+## Phase 1: Open API Features - Core Task Enhancements [checkpoint: pending]
+
+### Task 1.1: Enhance create_task with reminders support (AC-001) [f5f658e]
+- [x] Write failing tests for create_task with reminders parameter
+- [x] Implement reminders parameter in create_task tool
+- [x] Verify tests pass and coverage >80%
+
+### Task 1.2: Enhance create_task with subtasks support (AC-002)
+- [ ] Write failing tests for create_task with items/subtasks parameter
+- [ ] Implement items parameter in create_task tool
+- [ ] Verify tests pass and coverage >80%
+
+### Task 1.3: Implement proper date/time handling (AC-003, AC-004, AC-005)
+- [ ] Write failing tests for start_date, due_date, time_zone, and all_day parameters
+- [ ] Refactor create_task to use separate start_date and due_date parameters
+- [ ] Add time_zone parameter support
+- [ ] Add all_day boolean parameter support
+- [ ] Support both date-only (YYYY-MM-DD) and datetime (YYYY-MM-DDTHH:MM:SS) formats
+- [ ] Verify tests pass and coverage >80%
+
+### Task 1.4: Enhance update_task with new parameters (AC-006)
+- [ ] Write failing tests for update_task with reminders, subtasks, dates, timezone, all_day
+- [ ] Implement all new parameters in update_task tool
+- [ ] Verify tests pass and coverage >80%
+
+### Task 1.5: Implement get_task tool (AC-007)
+- [ ] Write failing tests for get_task by project and task ID
+- [ ] Add get_task method to TickTickOpenAPIClient
+- [ ] Implement get_task MCP tool
+- [ ] Verify tests pass and coverage >80%
+
+### Task 1.6: Implement subtask management tools (AC-008, AC-009)
+- [ ] Write failing tests for add_subtask and complete_subtask tools
+- [ ] Implement add_subtask tool (adds subtask to existing task via update)
+- [ ] Implement complete_subtask tool (marks subtask complete via update)
+- [ ] Verify tests pass and coverage >80%
+
+### Task 1.7: Conductor - User Manual Verification 'Phase 1' (Protocol in workflow.md)
+
+---
+
+## Phase 2: Developer Experience Improvements [checkpoint: pending]
+
+### Task 2.1: Add task_id direct lookup support (AC-010)
+- [ ] Write failing tests for task lookup by ID
+- [ ] Add optional task_id parameter to update_task, complete_task, delete_task
+- [ ] Implement direct ID lookup path (bypass title search when ID provided)
+- [ ] Verify tests pass and coverage >80%
+
+### Task 2.2: Implement fuzzy/partial task matching (AC-011)
+- [ ] Write failing tests for fuzzy matching scenarios
+- [ ] Implement fuzzy matching algorithm for task title search
+- [ ] Add match_mode parameter (exact, partial, fuzzy) with sensible default
+- [ ] Verify tests pass and coverage >80%
+
+### Task 2.3: Enhance list_tasks output formatting (AC-012)
+- [ ] Write failing tests for enhanced output format
+- [ ] Update list_tasks to show reminders info (count or next reminder)
+- [ ] Update list_tasks to show subtasks count and completion status
+- [ ] Update list_tasks to show formatted times (not just dates)
+- [ ] Verify tests pass and coverage >80%
+
+### Task 2.4: Implement better error handling (AC-013, AC-014)
+- [ ] Write failing tests for error scenarios and retry logic
+- [ ] Create custom exception classes with informative messages
+- [ ] Implement retry decorator for API calls (max 3 attempts, exponential backoff)
+- [ ] Add suggested actions to error messages
+- [ ] Verify tests pass and coverage >80%
+
+### Task 2.5: Conductor - User Manual Verification 'Phase 2' (Protocol in workflow.md)
+
+---
+
+## Phase 3: V2 API Investigation [checkpoint: pending]
+
+### Task 3.1: Investigate V2 API authentication (AC-015)
+- [ ] Research V2 API session-based authentication method
+- [ ] Document authentication flow and token management
+- [ ] Assess stability and risk of using undocumented API
+- [ ] Create investigation report in conductor/tracks/mcp-tools-enhancement_20260131/v2-api-investigation.md
+
+### Task 3.2: Document V2 API endpoints (AC-016)
+- [ ] Investigate and document tags endpoints
+- [ ] Investigate and document search endpoint
+- [ ] Investigate and document move task endpoint
+- [ ] Investigate and document completed tasks endpoint
+- [ ] Update investigation report with findings
+
+### Task 3.3: Implement search_tasks if feasible (AC-017)
+- [ ] Evaluate feasibility based on investigation
+- [ ] If feasible: Write failing tests for search_tasks
+- [ ] If feasible: Implement search_tasks tool
+- [ ] If not feasible: Document limitations and alternatives
+
+### Task 3.4: Implement list_completed_tasks if feasible (AC-018)
+- [ ] Evaluate feasibility based on investigation
+- [ ] If feasible: Write failing tests for list_completed_tasks
+- [ ] If feasible: Implement list_completed_tasks tool
+- [ ] If not feasible: Document limitations and alternatives
+
+### Task 3.5: Implement tag tools if feasible (AC-019)
+- [ ] Evaluate feasibility based on investigation
+- [ ] If feasible: Write failing tests for tag tools (add_tag, list_tags, etc.)
+- [ ] If feasible: Implement tag management tools
+- [ ] If not feasible: Document limitations and alternatives
+
+### Task 3.6: Conductor - User Manual Verification 'Phase 3' (Protocol in workflow.md)
+
+---
+
+## Documentation
+
+### Task D.1: Update README with new tools
+- [ ] Document all new MCP tools and parameters
+- [ ] Add usage examples for reminders, subtasks, date/time
+- [ ] Document V2 API features (if implemented) with stability warnings
