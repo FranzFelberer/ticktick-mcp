@@ -82,31 +82,38 @@
 - [ ] Create investigation report in conductor/tracks/mcp-tools-enhancement_20260131/v2-api-investigation.md
 
 ### Task 3.2: Document V2 API endpoints (AC-016)
+- [ ] Investigate and document batch endpoint (`/api/v2/batch/check/0`) for Inbox ID retrieval
 - [ ] Investigate and document tags endpoints
 - [ ] Investigate and document search endpoint
 - [ ] Investigate and document move task endpoint
 - [ ] Investigate and document completed tasks endpoint
 - [ ] Update investigation report with findings
 
-### Task 3.3: Implement search_tasks if feasible (AC-017)
+### Task 3.3: Implement Inbox project support if feasible (AC-016)
+- [ ] Evaluate feasibility based on V2 API investigation
+- [ ] If feasible: Get inbox ID via batch endpoint during initialization
+- [ ] If feasible: Support "Inbox" as valid project name mapping to inbox ID
+- [ ] If not feasible: Document limitation (Open API does not expose Inbox)
+
+### Task 3.4: Implement search_tasks if feasible (AC-017)
 - [ ] Evaluate feasibility based on investigation
 - [ ] If feasible: Write failing tests for search_tasks
 - [ ] If feasible: Implement search_tasks tool
 - [ ] If not feasible: Document limitations and alternatives
 
-### Task 3.4: Implement list_completed_tasks if feasible (AC-018)
+### Task 3.5: Implement list_completed_tasks if feasible (AC-018)
 - [ ] Evaluate feasibility based on investigation
 - [ ] If feasible: Write failing tests for list_completed_tasks
 - [ ] If feasible: Implement list_completed_tasks tool
 - [ ] If not feasible: Document limitations and alternatives
 
-### Task 3.5: Implement tag tools if feasible (AC-019)
+### Task 3.6: Implement tag tools if feasible (AC-019)
 - [ ] Evaluate feasibility based on investigation
 - [ ] If feasible: Write failing tests for tag tools (add_tag, list_tags, etc.)
 - [ ] If feasible: Implement tag management tools
 - [ ] If not feasible: Document limitations and alternatives
 
-### Task 3.6: Conductor - User Manual Verification 'Phase 3' (Protocol in workflow.md)
+### Task 3.7: Conductor - User Manual Verification 'Phase 3' (Protocol in workflow.md)
 
 ---
 

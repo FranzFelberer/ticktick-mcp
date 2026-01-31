@@ -1,10 +1,8 @@
 """Tests for the health check endpoint (AC-006)."""
 
-import threading
 import time
 
 import httpx
-import pytest
 
 
 class TestHealthEndpoint:

@@ -1,4 +1,3 @@
-import os
 from typing import Optional, List, Dict, Any
 from datetime import datetime
 from mcp.server.fastmcp import FastMCP
@@ -14,8 +13,10 @@ def format_date(date_str: Optional[str]) -> Optional[str]:
         return None
     try:
         # Parse ISO format: 2026-02-13T00:00:00.000+0000
-        dt = datetime.fromisoformat(date_str.replace('+0000', '+00:00').replace('.000', ''))
-        return dt.strftime('%a %d %b %y')
+        dt = datetime.fromisoformat(
+            date_str.replace("+0000", "+00:00").replace(".000", "")
+        )
+        return dt.strftime("%a %d %b %y")
     except (ValueError, AttributeError):
         return None
 
@@ -29,9 +30,9 @@ def format_date_for_api(date_str: str) -> str:
 
     Returns: ISO format string for TickTick API
     """
-    if 'T' in date_str:
+    if "T" in date_str:
         # Already has time component
-        if '+' not in date_str and '-' not in date_str[10:]:
+        if "+" not in date_str and "-" not in date_str[10:]:
             # No timezone, add UTC
             return f"{date_str}+0000"
         return date_str
@@ -39,8 +40,10 @@ def format_date_for_api(date_str: str) -> str:
         # Date only, add midnight time
         return f"{date_str}T00:00:00+0000"
 
+
 # Initialize FastMCP
 mcp = FastMCP("TickTick-Py")
+
 
 class TickTickOpenAPIClient:
     """Simple client for TickTick Open API using OAuth2 token."""
@@ -50,10 +53,10 @@ class TickTickOpenAPIClient:
     def __init__(self, access_token: str):
         self.access_token = access_token
         self.headers = {
-            'Authorization': f'Bearer {access_token}',
-            'Content-Type': 'application/json',
-            'Cache-Control': 'no-cache, no-store, must-revalidate',
-            'Pragma': 'no-cache'
+            "Authorization": f"Bearer {access_token}",
+            "Content-Type": "application/json",
+            "Cache-Control": "no-cache, no-store, must-revalidate",
+            "Pragma": "no-cache",
         }
 
     def list_projects(self):
@@ -64,13 +67,17 @@ class TickTickOpenAPIClient:
 
     def create_task(self, task_data: dict):
         """Create a new task."""
-        response = requests.post(f"{self.BASE_URL}/task", headers=self.headers, json=task_data)
+        response = requests.post(
+            f"{self.BASE_URL}/task", headers=self.headers, json=task_data
+        )
         response.raise_for_status()
         return response.json()
 
     def update_task(self, task_id: str, task_data: dict):
         """Update an existing task."""
-        response = requests.post(f"{self.BASE_URL}/task/{task_id}", headers=self.headers, json=task_data)
+        response = requests.post(
+            f"{self.BASE_URL}/task/{task_id}", headers=self.headers, json=task_data
+        )
         response.raise_for_status()
         return response.json()
 
@@ -78,7 +85,7 @@ class TickTickOpenAPIClient:
         """Mark a task as complete."""
         response = requests.post(
             f"{self.BASE_URL}/project/{project_id}/task/{task_id}/complete",
-            headers=self.headers
+            headers=self.headers,
         )
         response.raise_for_status()
         return response.json() if response.text else {}
@@ -86,8 +93,7 @@ class TickTickOpenAPIClient:
     def delete_task(self, project_id: str, task_id: str):
         """Delete a task."""
         response = requests.delete(
-            f"{self.BASE_URL}/project/{project_id}/task/{task_id}",
-            headers=self.headers
+            f"{self.BASE_URL}/project/{project_id}/task/{task_id}", headers=self.headers
         )
         response.raise_for_status()
         return response.json() if response.text else {}
@@ -95,8 +101,7 @@ class TickTickOpenAPIClient:
     def get_task(self, project_id: str, task_id: str):
         """Get a single task by project ID and task ID."""
         response = requests.get(
-            f"{self.BASE_URL}/project/{project_id}/task/{task_id}",
-            headers=self.headers
+            f"{self.BASE_URL}/project/{project_id}/task/{task_id}", headers=self.headers
         )
         response.raise_for_status()
         return response.json()
@@ -109,7 +114,7 @@ class TickTickOpenAPIClient:
             response = requests.get(url, headers=self.headers)
             response.raise_for_status()
             data = response.json()
-            return data.get('tasks', [])
+            return data.get("tasks", [])
         else:
             # Get tasks from all projects
             projects = self.list_projects()
@@ -119,12 +124,13 @@ class TickTickOpenAPIClient:
                 response = requests.get(url, headers=self.headers)
                 response.raise_for_status()
                 data = response.json()
-                tasks = data.get('tasks', [])
+                tasks = data.get("tasks", [])
                 # Add project name to each task for context
                 for task in tasks:
-                    task['_project_name'] = project['name']
+                    task["_project_name"] = project["name"]
                 all_tasks.extend(tasks)
             return all_tasks
+
 
 def get_client():
     """Initialize the TickTick client using OAuth token."""
@@ -136,20 +142,23 @@ def get_client():
         client_id=client_id,
         client_secret=client_secret,
         redirect_uri="http://localhost:8080",
-        cache_path=token_cache_path
+        cache_path=token_cache_path,
     )
 
     if not auth_client.access_token_info:
-        raise ValueError(f"No OAuth token found at {token_cache_path}. Please authenticate first.")
+        raise ValueError(
+            f"No OAuth token found at {token_cache_path}. Please authenticate first."
+        )
 
-    access_token = auth_client.access_token_info['access_token']
+    access_token = auth_client.access_token_info["access_token"]
 
     return TickTickOpenAPIClient(access_token)
+
 
 @mcp.tool()
 async def create_task(
     title: str,
-    project_name: str = "Inbox",
+    project_name: str = "Privat",
     content: Optional[str] = None,
     priority: int = 0,
     start_date: Optional[str] = None,
@@ -158,14 +167,14 @@ async def create_task(
     all_day: Optional[bool] = None,
     repeat: Optional[str] = None,
     reminders: Optional[List[str]] = None,
-    items: Optional[List[Dict[str, Any]]] = None
+    items: Optional[List[Dict[str, Any]]] = None,
 ) -> str:
     """
     Creates a task in TickTick.
 
     Args:
         title: The title of the task
-        project_name: Name of the project (default: Inbox)
+        project_name: Name of the project (default: Privat)
         content: Description of the task
         priority: Priority level (0: None, 1: Low, 3: Medium, 5: High)
         start_date: Start date/time (YYYY-MM-DD or YYYY-MM-DDTHH:MM:SS)
@@ -180,17 +189,16 @@ async def create_task(
 
     # Find project ID
     projects = client.list_projects()
-    project = next((p for p in projects if p['name'].lower() == project_name.lower()), None)
+    project = next(
+        (p for p in projects if p["name"].lower() == project_name.lower()), None
+    )
 
     if not project:
-        available_projects = ", ".join([p['name'] for p in projects])
+        available_projects = ", ".join([p["name"] for p in projects])
         return f"Project '{project_name}' not found. Available projects: {available_projects}"
 
     # Build task data according to Open API spec
-    task_data = {
-        "title": title,
-        "projectId": project['id']
-    }
+    task_data = {"title": title, "projectId": project["id"]}
 
     if content:
         task_data["content"] = content
@@ -222,12 +230,14 @@ async def create_task(
     created_task = client.create_task(task_data)
     return f"Task created: {created_task.get('title')} (ID: {created_task.get('id')})"
 
+
 @mcp.tool()
 async def list_projects() -> str:
     """Lists all TickTick projects."""
     client = get_client()
     projects = client.list_projects()
     return "\n".join([f"- {p['name']} (ID: {p['id']})" for p in projects])
+
 
 @mcp.tool()
 async def list_tasks(project_name: Optional[str] = None) -> str:
@@ -243,13 +253,15 @@ async def list_tasks(project_name: Optional[str] = None) -> str:
     project_id = None
     if project_name:
         projects = client.list_projects()
-        project = next((p for p in projects if p['name'].lower() == project_name.lower()), None)
+        project = next(
+            (p for p in projects if p["name"].lower() == project_name.lower()), None
+        )
 
         if not project:
-            available_projects = ", ".join([p['name'] for p in projects])
+            available_projects = ", ".join([p["name"] for p in projects])
             return f"Project '{project_name}' not found. Available projects: {available_projects}"
 
-        project_id = project['id']
+        project_id = project["id"]
 
     # Get tasks
     tasks = client.list_tasks(project_id)
@@ -268,10 +280,9 @@ async def list_tasks(project_name: Optional[str] = None) -> str:
         result.append("All tasks:")
 
     for task in tasks:
-        title = task.get('title', 'Untitled')
-        task_id = task.get('id', 'N/A')
-        status = "✓" if task.get('status') == 2 else "○"
-        priority = task.get('priority', 0)
+        title = task.get("title", "Untitled")
+        status = "✓" if task.get("status") == 2 else "○"
+        priority = task.get("priority", 0)
         priority_str = ""
         if priority == 5:
             priority_str = " [HIGH]"
@@ -282,7 +293,7 @@ async def list_tasks(project_name: Optional[str] = None) -> str:
 
         # Format due date from API (use dueDate or startDate)
         due_date_str = ""
-        due_date = task.get('dueDate') or task.get('startDate')
+        due_date = task.get("dueDate") or task.get("startDate")
         if due_date:
             formatted = format_date(due_date)
             if formatted:
@@ -290,7 +301,7 @@ async def list_tasks(project_name: Optional[str] = None) -> str:
 
         # Add project name if showing all tasks
         project_info = ""
-        if not project_name and '_project_name' in task:
+        if not project_name and "_project_name" in task:
             project_info = f" [{task['_project_name']}]"
 
         result.append(f"{status} {title}{due_date_str}{priority_str}{project_info}")
@@ -300,9 +311,7 @@ async def list_tasks(project_name: Optional[str] = None) -> str:
 
 @mcp.tool()
 async def get_task(
-    task_id: str,
-    project_name: Optional[str] = None,
-    project_id: Optional[str] = None
+    task_id: str, project_name: Optional[str] = None, project_id: Optional[str] = None
 ) -> str:
     """
     Retrieves a single task by its ID.
@@ -318,11 +327,13 @@ async def get_task(
     resolved_project_id = project_id
     if not resolved_project_id and project_name:
         projects = client.list_projects()
-        project = next((p for p in projects if p['name'].lower() == project_name.lower()), None)
+        project = next(
+            (p for p in projects if p["name"].lower() == project_name.lower()), None
+        )
         if not project:
-            available_projects = ", ".join([p['name'] for p in projects])
+            available_projects = ", ".join([p["name"] for p in projects])
             return f"Project '{project_name}' not found. Available projects: {available_projects}"
-        resolved_project_id = project['id']
+        resolved_project_id = project["id"]
 
     if not resolved_project_id:
         return "Error: Either project_name or project_id must be provided"
@@ -337,36 +348,36 @@ async def get_task(
         f"Project ID: {task.get('projectId')}",
     ]
 
-    if task.get('content'):
+    if task.get("content"):
         lines.append(f"Content: {task.get('content')}")
 
-    priority = task.get('priority', 0)
-    priority_map = {0: 'None', 1: 'Low', 3: 'Medium', 5: 'High'}
+    priority = task.get("priority", 0)
+    priority_map = {0: "None", 1: "Low", 3: "Medium", 5: "High"}
     lines.append(f"Priority: {priority_map.get(priority, 'Unknown')}")
 
-    status = 'Completed' if task.get('status') == 2 else 'Active'
+    status = "Completed" if task.get("status") == 2 else "Active"
     lines.append(f"Status: {status}")
 
-    if task.get('startDate'):
-        formatted = format_date(task.get('startDate'))
+    if task.get("startDate"):
+        formatted = format_date(task.get("startDate"))
         lines.append(f"Start Date: {formatted or task.get('startDate')}")
 
-    if task.get('dueDate'):
-        formatted = format_date(task.get('dueDate'))
+    if task.get("dueDate"):
+        formatted = format_date(task.get("dueDate"))
         lines.append(f"Due Date: {formatted or task.get('dueDate')}")
 
-    if task.get('timeZone'):
+    if task.get("timeZone"):
         lines.append(f"Timezone: {task.get('timeZone')}")
 
-    if task.get('isAllDay') is not None:
+    if task.get("isAllDay") is not None:
         lines.append(f"All Day: {task.get('isAllDay')}")
 
-    if task.get('reminders'):
+    if task.get("reminders"):
         lines.append(f"Reminders: {len(task.get('reminders'))} reminder(s)")
 
-    if task.get('items'):
-        items = task.get('items')
-        completed = sum(1 for i in items if i.get('status') == 1)
+    if task.get("items"):
+        items = task.get("items")
+        completed = sum(1 for i in items if i.get("status") == 1)
         lines.append(f"Subtasks: {completed}/{len(items)} completed")
 
     return "\n".join(lines)
@@ -384,7 +395,7 @@ async def update_task(
     new_time_zone: Optional[str] = None,
     new_all_day: Optional[bool] = None,
     new_reminders: Optional[List[str]] = None,
-    new_items: Optional[List[Dict[str, Any]]] = None
+    new_items: Optional[List[Dict[str, Any]]] = None,
 ) -> str:
     """
     Updates an existing task by finding it by title and project name.
@@ -406,64 +417,78 @@ async def update_task(
 
     # Find project
     projects = client.list_projects()
-    project = next((p for p in projects if p['name'].lower() == project_name.lower()), None)
+    project = next(
+        (p for p in projects if p["name"].lower() == project_name.lower()), None
+    )
 
     if not project:
-        available_projects = ", ".join([p['name'] for p in projects])
+        available_projects = ", ".join([p["name"] for p in projects])
         return f"Project '{project_name}' not found. Available projects: {available_projects}"
 
     # Get tasks in project
-    tasks = client.list_tasks(project['id'])
-    task = next((t for t in tasks if t['title'].lower() == task_title.lower()), None)
+    tasks = client.list_tasks(project["id"])
+    task = next((t for t in tasks if t["title"].lower() == task_title.lower()), None)
 
     if not task:
         # Try partial match (contains)
-        task = next((t for t in tasks if task_title.lower() in t['title'].lower()), None)
+        task = next(
+            (t for t in tasks if task_title.lower() in t["title"].lower()), None
+        )
 
     if not task:
-        available_titles = [t['title'] for t in tasks[:10]]  # Show first 10
+        available_titles = [t["title"] for t in tasks[:10]]  # Show first 10
         return f"Task '{task_title}' not found in project '{project_name}'. Available tasks: {available_titles}"
 
-    task_id = task['id']
+    task_id = task["id"]
 
     # Build update data using existing task data
     update_data = {
         "id": task_id,
-        "projectId": project['id'],
-        "title": new_title if new_title else task.get('title')
+        "projectId": project["id"],
+        "title": new_title if new_title else task.get("title"),
     }
 
     # Update content (append if exists)
     if new_content:
-        existing_content = task.get('content', '')
+        existing_content = task.get("content", "")
         if existing_content:
-            update_data['content'] = f"{existing_content}\n\n{new_content}"
+            update_data["content"] = f"{existing_content}\n\n{new_content}"
         else:
-            update_data['content'] = new_content
+            update_data["content"] = new_content
 
     if new_priority is not None:
-        update_data['priority'] = new_priority
+        update_data["priority"] = new_priority
 
     if new_start_date:
-        update_data['startDate'] = format_date_for_api(new_start_date)
+        update_data["startDate"] = format_date_for_api(new_start_date)
 
     if new_due_date:
-        update_data['dueDate'] = format_date_for_api(new_due_date)
+        update_data["dueDate"] = format_date_for_api(new_due_date)
 
     if new_time_zone:
-        update_data['timeZone'] = new_time_zone
+        update_data["timeZone"] = new_time_zone
 
     if new_all_day is not None:
-        update_data['isAllDay'] = new_all_day
+        update_data["isAllDay"] = new_all_day
 
     if new_reminders is not None:
-        update_data['reminders'] = new_reminders
+        update_data["reminders"] = new_reminders
 
     if new_items is not None:
-        update_data['items'] = new_items
+        update_data["items"] = new_items
 
     # Preserve other fields
-    for field in ['status', 'sortOrder', 'timeZone', 'dueDate', 'priority', 'startDate', 'reminders', 'items', 'isAllDay']:
+    for field in [
+        "status",
+        "sortOrder",
+        "timeZone",
+        "dueDate",
+        "priority",
+        "startDate",
+        "reminders",
+        "items",
+        "isAllDay",
+    ]:
         if field in task and field not in update_data:
             update_data[field] = task[field]
 
@@ -472,11 +497,7 @@ async def update_task(
 
 
 @mcp.tool()
-async def add_subtask(
-    task_title: str,
-    project_name: str,
-    subtask_title: str
-) -> str:
+async def add_subtask(task_title: str, project_name: str, subtask_title: str) -> str:
     """
     Adds a subtask to an existing task.
 
@@ -489,40 +510,54 @@ async def add_subtask(
 
     # Find project
     projects = client.list_projects()
-    project = next((p for p in projects if p['name'].lower() == project_name.lower()), None)
+    project = next(
+        (p for p in projects if p["name"].lower() == project_name.lower()), None
+    )
 
     if not project:
-        available_projects = ", ".join([p['name'] for p in projects])
+        available_projects = ", ".join([p["name"] for p in projects])
         return f"Project '{project_name}' not found. Available projects: {available_projects}"
 
     # Get tasks in project
-    tasks = client.list_tasks(project['id'])
-    task = next((t for t in tasks if t['title'].lower() == task_title.lower()), None)
+    tasks = client.list_tasks(project["id"])
+    task = next((t for t in tasks if t["title"].lower() == task_title.lower()), None)
 
     if not task:
-        task = next((t for t in tasks if task_title.lower() in t['title'].lower()), None)
+        task = next(
+            (t for t in tasks if task_title.lower() in t["title"].lower()), None
+        )
 
     if not task:
-        available_titles = [t['title'] for t in tasks[:10]]
+        available_titles = [t["title"] for t in tasks[:10]]
         return f"Task '{task_title}' not found in project '{project_name}'. Available tasks: {available_titles}"
 
-    task_id = task['id']
+    task_id = task["id"]
 
     # Get existing items and add new one
-    existing_items = task.get('items', []) or []
+    existing_items = task.get("items", []) or []
     new_item = {"title": subtask_title, "status": 0}
     updated_items = existing_items + [new_item]
 
     # Build update data
     update_data = {
         "id": task_id,
-        "projectId": project['id'],
-        "title": task.get('title'),
-        "items": updated_items
+        "projectId": project["id"],
+        "title": task.get("title"),
+        "items": updated_items,
     }
 
     # Preserve other fields
-    for field in ['status', 'sortOrder', 'timeZone', 'dueDate', 'priority', 'startDate', 'reminders', 'isAllDay', 'content']:
+    for field in [
+        "status",
+        "sortOrder",
+        "timeZone",
+        "dueDate",
+        "priority",
+        "startDate",
+        "reminders",
+        "isAllDay",
+        "content",
+    ]:
         if field in task:
             update_data[field] = task[field]
 
@@ -532,9 +567,7 @@ async def add_subtask(
 
 @mcp.tool()
 async def complete_subtask(
-    task_title: str,
-    project_name: str,
-    subtask_title: str
+    task_title: str, project_name: str, subtask_title: str
 ) -> str:
     """
     Marks a subtask as complete.
@@ -548,49 +581,63 @@ async def complete_subtask(
 
     # Find project
     projects = client.list_projects()
-    project = next((p for p in projects if p['name'].lower() == project_name.lower()), None)
+    project = next(
+        (p for p in projects if p["name"].lower() == project_name.lower()), None
+    )
 
     if not project:
-        available_projects = ", ".join([p['name'] for p in projects])
+        available_projects = ", ".join([p["name"] for p in projects])
         return f"Project '{project_name}' not found. Available projects: {available_projects}"
 
     # Get tasks in project
-    tasks = client.list_tasks(project['id'])
-    task = next((t for t in tasks if t['title'].lower() == task_title.lower()), None)
+    tasks = client.list_tasks(project["id"])
+    task = next((t for t in tasks if t["title"].lower() == task_title.lower()), None)
 
     if not task:
-        task = next((t for t in tasks if task_title.lower() in t['title'].lower()), None)
+        task = next(
+            (t for t in tasks if task_title.lower() in t["title"].lower()), None
+        )
 
     if not task:
-        available_titles = [t['title'] for t in tasks[:10]]
+        available_titles = [t["title"] for t in tasks[:10]]
         return f"Task '{task_title}' not found in project '{project_name}'. Available tasks: {available_titles}"
 
-    task_id = task['id']
+    task_id = task["id"]
 
     # Find and update the subtask
-    existing_items = task.get('items', []) or []
+    existing_items = task.get("items", []) or []
     subtask_found = False
 
     for item in existing_items:
-        if item.get('title', '').lower() == subtask_title.lower():
-            item['status'] = 1  # Mark as complete
+        if item.get("title", "").lower() == subtask_title.lower():
+            item["status"] = 1  # Mark as complete
             subtask_found = True
             break
 
     if not subtask_found:
-        available_subtasks = [item.get('title', 'Untitled') for item in existing_items]
+        available_subtasks = [item.get("title", "Untitled") for item in existing_items]
         return f"Subtask '{subtask_title}' not found in task '{task.get('title')}'. Available subtasks: {available_subtasks}"
 
     # Build update data
     update_data = {
         "id": task_id,
-        "projectId": project['id'],
-        "title": task.get('title'),
-        "items": existing_items
+        "projectId": project["id"],
+        "title": task.get("title"),
+        "items": existing_items,
     }
 
     # Preserve other fields
-    for field in ['status', 'sortOrder', 'timeZone', 'dueDate', 'priority', 'startDate', 'reminders', 'isAllDay', 'content']:
+    for field in [
+        "status",
+        "sortOrder",
+        "timeZone",
+        "dueDate",
+        "priority",
+        "startDate",
+        "reminders",
+        "isAllDay",
+        "content",
+    ]:
         if field in task:
             update_data[field] = task[field]
 
@@ -599,10 +646,7 @@ async def complete_subtask(
 
 
 @mcp.tool()
-async def complete_task(
-    task_title: str,
-    project_name: str
-) -> str:
+async def complete_task(task_title: str, project_name: str) -> str:
     """
     Marks a task as complete by finding it by title and project name.
 
@@ -614,36 +658,38 @@ async def complete_task(
 
     # Find project
     projects = client.list_projects()
-    project = next((p for p in projects if p['name'].lower() == project_name.lower()), None)
+    project = next(
+        (p for p in projects if p["name"].lower() == project_name.lower()), None
+    )
 
     if not project:
-        available_projects = ", ".join([p['name'] for p in projects])
+        available_projects = ", ".join([p["name"] for p in projects])
         return f"Project '{project_name}' not found. Available projects: {available_projects}"
 
     # Get tasks in project
-    tasks = client.list_tasks(project['id'])
-    task = next((t for t in tasks if t['title'].lower() == task_title.lower()), None)
+    tasks = client.list_tasks(project["id"])
+    task = next((t for t in tasks if t["title"].lower() == task_title.lower()), None)
 
     if not task:
         # Try partial match (contains)
-        task = next((t for t in tasks if task_title.lower() in t['title'].lower()), None)
+        task = next(
+            (t for t in tasks if task_title.lower() in t["title"].lower()), None
+        )
 
     if not task:
-        available_titles = [t['title'] for t in tasks[:10]]
+        available_titles = [t["title"] for t in tasks[:10]]
         return f"Task '{task_title}' not found in project '{project_name}'. Available tasks: {available_titles}"
 
-    task_id = task['id']
-    project_id = project['id']
+    task_id = task["id"]
+    project_id = project["id"]
 
     # Complete the task
     client.complete_task(project_id, task_id)
     return f"Task completed: {task_title}"
 
+
 @mcp.tool()
-async def delete_task(
-    task_title: str,
-    project_name: str
-) -> str:
+async def delete_task(task_title: str, project_name: str) -> str:
     """
     Deletes a task by finding it by title and project name.
 
@@ -655,33 +701,39 @@ async def delete_task(
 
     # Find project
     projects = client.list_projects()
-    project = next((p for p in projects if p['name'].lower() == project_name.lower()), None)
+    project = next(
+        (p for p in projects if p["name"].lower() == project_name.lower()), None
+    )
 
     if not project:
-        available_projects = ", ".join([p['name'] for p in projects])
+        available_projects = ", ".join([p["name"] for p in projects])
         return f"Project '{project_name}' not found. Available projects: {available_projects}"
 
     # Get tasks in project
-    tasks = client.list_tasks(project['id'])
-    task = next((t for t in tasks if t['title'].lower() == task_title.lower()), None)
+    tasks = client.list_tasks(project["id"])
+    task = next((t for t in tasks if t["title"].lower() == task_title.lower()), None)
 
     if not task:
         # Try partial match (contains)
-        task = next((t for t in tasks if task_title.lower() in t['title'].lower()), None)
+        task = next(
+            (t for t in tasks if task_title.lower() in t["title"].lower()), None
+        )
 
     if not task:
-        available_titles = [t['title'] for t in tasks[:10]]
+        available_titles = [t["title"] for t in tasks[:10]]
         return f"Task '{task_title}' not found in project '{project_name}'. Available tasks: {available_titles}"
 
-    task_id = task['id']
-    project_id = project['id']
+    task_id = task["id"]
+    project_id = project["id"]
 
     # Delete the task
     client.delete_task(project_id, task_id)
     return f"Task deleted: {task_title}"
 
+
 def main():
     mcp.run()
+
 
 if __name__ == "__main__":
     main()

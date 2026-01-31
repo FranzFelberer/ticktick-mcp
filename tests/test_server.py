@@ -1,7 +1,6 @@
 """Tests for the MCP server tools."""
 
 from unittest import mock
-from typing import Any
 
 import pytest
 
@@ -17,15 +16,13 @@ class TestCreateTaskReminders:
             mock_get_client.return_value = client
 
             # Setup default project response
-            client.list_projects.return_value = [
-                {"id": "project123", "name": "Inbox"}
-            ]
+            client.list_projects.return_value = [{"id": "project123", "name": "Privat"}]
 
             # Setup default task creation response
             client.create_task.return_value = {
                 "id": "task123",
                 "title": "Test Task",
-                "projectId": "project123"
+                "projectId": "project123",
             }
 
             yield client
@@ -38,9 +35,7 @@ class TestCreateTaskReminders:
         reminders = ["TRIGGER:PT0S", "TRIGGER:P0DT1H0M0S"]
 
         result = await create_task(
-            title="Test Task",
-            project_name="Inbox",
-            reminders=reminders
+            title="Test Task", project_name="Privat", reminders=reminders
         )
 
         # Verify the task was created
@@ -58,9 +53,7 @@ class TestCreateTaskReminders:
         from ticktick_mcp_py.server import create_task
 
         result = await create_task(
-            title="Test Task",
-            project_name="Inbox",
-            reminders=[]
+            title="Test Task", project_name="Privat", reminders=[]
         )
 
         # Should still create the task successfully
@@ -75,10 +68,7 @@ class TestCreateTaskReminders:
         """AC-001: create_task still works without reminders (backward compatible)."""
         from ticktick_mcp_py.server import create_task
 
-        result = await create_task(
-            title="Test Task",
-            project_name="Inbox"
-        )
+        result = await create_task(title="Test Task", project_name="Privat")
 
         # Should create task successfully
         assert "Task created" in result
@@ -95,9 +85,7 @@ class TestCreateTaskReminders:
         reminders = ["TRIGGER:PT0S"]  # Reminder at start time
 
         result = await create_task(
-            title="Test Task",
-            project_name="Inbox",
-            reminders=reminders
+            title="Test Task", project_name="Privat", reminders=reminders
         )
 
         assert "Task created" in result
@@ -111,16 +99,14 @@ class TestCreateTaskReminders:
 
         # Various valid TickTick reminder formats
         reminders = [
-            "TRIGGER:PT0S",           # At start time
-            "TRIGGER:P0DT1H0M0S",     # 1 hour before
-            "TRIGGER:P0DT9H0M0S",     # 9 hours before
-            "TRIGGER:P1DT0H0M0S",     # 1 day before
+            "TRIGGER:PT0S",  # At start time
+            "TRIGGER:P0DT1H0M0S",  # 1 hour before
+            "TRIGGER:P0DT9H0M0S",  # 9 hours before
+            "TRIGGER:P1DT0H0M0S",  # 1 day before
         ]
 
         result = await create_task(
-            title="Test Task",
-            project_name="Inbox",
-            reminders=reminders
+            title="Test Task", project_name="Privat", reminders=reminders
         )
 
         assert "Task created" in result
@@ -139,16 +125,14 @@ class TestCreateTaskSubtasks:
             mock_get_client.return_value = client
 
             # Setup default project response
-            client.list_projects.return_value = [
-                {"id": "project123", "name": "Inbox"}
-            ]
+            client.list_projects.return_value = [{"id": "project123", "name": "Privat"}]
 
             # Setup default task creation response
             client.create_task.return_value = {
                 "id": "task123",
                 "title": "Test Task",
                 "projectId": "project123",
-                "items": []
+                "items": [],
             }
 
             yield client
@@ -158,16 +142,9 @@ class TestCreateTaskSubtasks:
         """AC-002: create_task accepts items parameter for subtasks."""
         from ticktick_mcp_py.server import create_task
 
-        items = [
-            {"title": "Subtask 1"},
-            {"title": "Subtask 2", "status": 0}
-        ]
+        items = [{"title": "Subtask 1"}, {"title": "Subtask 2", "status": 0}]
 
-        result = await create_task(
-            title="Test Task",
-            project_name="Inbox",
-            items=items
-        )
+        result = await create_task(title="Test Task", project_name="Privat", items=items)
 
         assert "Task created" in result
         mock_client.create_task.assert_called_once()
@@ -181,23 +158,15 @@ class TestCreateTaskSubtasks:
         from ticktick_mcp_py.server import create_task
 
         items = [
-            {
-                "title": "Subtask 1",
-                "status": 0,
-                "sortOrder": 1
-            },
+            {"title": "Subtask 1", "status": 0, "sortOrder": 1},
             {
                 "title": "Subtask 2",
                 "status": 1,  # completed
-                "sortOrder": 2
-            }
+                "sortOrder": 2,
+            },
         ]
 
-        result = await create_task(
-            title="Test Task",
-            project_name="Inbox",
-            items=items
-        )
+        result = await create_task(title="Test Task", project_name="Privat", items=items)
 
         assert "Task created" in result
         call_args = mock_client.create_task.call_args[0][0]
@@ -208,11 +177,7 @@ class TestCreateTaskSubtasks:
         """AC-002: create_task handles empty items list."""
         from ticktick_mcp_py.server import create_task
 
-        result = await create_task(
-            title="Test Task",
-            project_name="Inbox",
-            items=[]
-        )
+        result = await create_task(title="Test Task", project_name="Privat", items=[])
 
         assert "Task created" in result
         call_args = mock_client.create_task.call_args[0][0]
@@ -224,10 +189,7 @@ class TestCreateTaskSubtasks:
         """AC-002: create_task still works without items (backward compatible)."""
         from ticktick_mcp_py.server import create_task
 
-        result = await create_task(
-            title="Test Task",
-            project_name="Inbox"
-        )
+        result = await create_task(title="Test Task", project_name="Privat")
 
         assert "Task created" in result
         call_args = mock_client.create_task.call_args[0][0]
@@ -240,11 +202,7 @@ class TestCreateTaskSubtasks:
 
         items = [{"title": "Only subtask"}]
 
-        result = await create_task(
-            title="Test Task",
-            project_name="Inbox",
-            items=items
-        )
+        result = await create_task(title="Test Task", project_name="Privat", items=items)
 
         assert "Task created" in result
         call_args = mock_client.create_task.call_args[0][0]
@@ -261,14 +219,12 @@ class TestCreateTaskDateTime:
             client = mock.MagicMock()
             mock_get_client.return_value = client
 
-            client.list_projects.return_value = [
-                {"id": "project123", "name": "Inbox"}
-            ]
+            client.list_projects.return_value = [{"id": "project123", "name": "Privat"}]
 
             client.create_task.return_value = {
                 "id": "task123",
                 "title": "Test Task",
-                "projectId": "project123"
+                "projectId": "project123",
             }
 
             yield client
@@ -279,9 +235,7 @@ class TestCreateTaskDateTime:
         from ticktick_mcp_py.server import create_task
 
         result = await create_task(
-            title="Test Task",
-            project_name="Inbox",
-            start_date="2026-02-15"
+            title="Test Task", project_name="Privat", start_date="2026-02-15"
         )
 
         assert "Task created" in result
@@ -295,9 +249,7 @@ class TestCreateTaskDateTime:
         from ticktick_mcp_py.server import create_task
 
         result = await create_task(
-            title="Test Task",
-            project_name="Inbox",
-            due_date="2026-02-20"
+            title="Test Task", project_name="Privat", due_date="2026-02-20"
         )
 
         assert "Task created" in result
@@ -312,9 +264,9 @@ class TestCreateTaskDateTime:
 
         result = await create_task(
             title="Test Task",
-            project_name="Inbox",
+            project_name="Privat",
             start_date="2026-02-15",
-            due_date="2026-02-20"
+            due_date="2026-02-20",
         )
 
         assert "Task created" in result
@@ -330,9 +282,7 @@ class TestCreateTaskDateTime:
         from ticktick_mcp_py.server import create_task
 
         result = await create_task(
-            title="Test Task",
-            project_name="Inbox",
-            start_date="2026-02-15T14:30:00"
+            title="Test Task", project_name="Privat", start_date="2026-02-15T14:30:00"
         )
 
         assert "Task created" in result
@@ -348,9 +298,9 @@ class TestCreateTaskDateTime:
 
         result = await create_task(
             title="Test Task",
-            project_name="Inbox",
+            project_name="Privat",
             start_date="2026-02-15",
-            time_zone="America/Los_Angeles"
+            time_zone="America/Los_Angeles",
         )
 
         assert "Task created" in result
@@ -365,9 +315,9 @@ class TestCreateTaskDateTime:
 
         result = await create_task(
             title="Test Task",
-            project_name="Inbox",
+            project_name="Privat",
             start_date="2026-02-15",
-            all_day=True
+            all_day=True,
         )
 
         assert "Task created" in result
@@ -382,9 +332,9 @@ class TestCreateTaskDateTime:
 
         result = await create_task(
             title="Test Task",
-            project_name="Inbox",
+            project_name="Privat",
             start_date="2026-02-15T14:30:00",
-            all_day=False
+            all_day=False,
         )
 
         assert "Task created" in result
@@ -399,11 +349,11 @@ class TestCreateTaskDateTime:
 
         result = await create_task(
             title="Test Task",
-            project_name="Inbox",
+            project_name="Privat",
             start_date="2026-02-15T09:00:00",
             due_date="2026-02-15T17:00:00",
             time_zone="Europe/London",
-            all_day=False
+            all_day=False,
         )
 
         assert "Task created" in result
@@ -426,9 +376,7 @@ class TestUpdateTaskEnhancements:
             client = mock.MagicMock()
             mock_get_client.return_value = client
 
-            client.list_projects.return_value = [
-                {"id": "project123", "name": "Inbox"}
-            ]
+            client.list_projects.return_value = [{"id": "project123", "name": "Privat"}]
 
             # Existing task to update
             client.list_tasks.return_value = [
@@ -438,14 +386,14 @@ class TestUpdateTaskEnhancements:
                     "projectId": "project123",
                     "content": "Original content",
                     "priority": 0,
-                    "status": 0
+                    "status": 0,
                 }
             ]
 
             client.update_task.return_value = {
                 "id": "task123",
                 "title": "Existing Task",
-                "projectId": "project123"
+                "projectId": "project123",
             }
 
             yield client
@@ -458,9 +406,7 @@ class TestUpdateTaskEnhancements:
         reminders = ["TRIGGER:PT0S", "TRIGGER:P0DT1H0M0S"]
 
         result = await update_task(
-            task_title="Existing Task",
-            project_name="Inbox",
-            new_reminders=reminders
+            task_title="Existing Task", project_name="Privat", new_reminders=reminders
         )
 
         assert "Task updated" in result
@@ -476,9 +422,7 @@ class TestUpdateTaskEnhancements:
         items = [{"title": "Subtask 1"}, {"title": "Subtask 2"}]
 
         result = await update_task(
-            task_title="Existing Task",
-            project_name="Inbox",
-            new_items=items
+            task_title="Existing Task", project_name="Privat", new_items=items
         )
 
         assert "Task updated" in result
@@ -493,8 +437,8 @@ class TestUpdateTaskEnhancements:
 
         result = await update_task(
             task_title="Existing Task",
-            project_name="Inbox",
-            new_start_date="2026-03-01"
+            project_name="Privat",
+            new_start_date="2026-03-01",
         )
 
         assert "Task updated" in result
@@ -508,9 +452,7 @@ class TestUpdateTaskEnhancements:
         from ticktick_mcp_py.server import update_task
 
         result = await update_task(
-            task_title="Existing Task",
-            project_name="Inbox",
-            new_due_date="2026-03-05"
+            task_title="Existing Task", project_name="Privat", new_due_date="2026-03-05"
         )
 
         assert "Task updated" in result
@@ -525,8 +467,8 @@ class TestUpdateTaskEnhancements:
 
         result = await update_task(
             task_title="Existing Task",
-            project_name="Inbox",
-            new_time_zone="America/New_York"
+            project_name="Privat",
+            new_time_zone="America/New_York",
         )
 
         assert "Task updated" in result
@@ -540,9 +482,7 @@ class TestUpdateTaskEnhancements:
         from ticktick_mcp_py.server import update_task
 
         result = await update_task(
-            task_title="Existing Task",
-            project_name="Inbox",
-            new_all_day=True
+            task_title="Existing Task", project_name="Privat", new_all_day=True
         )
 
         assert "Task updated" in result
@@ -557,14 +497,14 @@ class TestUpdateTaskEnhancements:
 
         result = await update_task(
             task_title="Existing Task",
-            project_name="Inbox",
+            project_name="Privat",
             new_title="Updated Task",
             new_reminders=["TRIGGER:PT0S"],
             new_items=[{"title": "New subtask"}],
             new_start_date="2026-03-01T09:00:00",
             new_due_date="2026-03-01T17:00:00",
             new_time_zone="Europe/Paris",
-            new_all_day=False
+            new_all_day=False,
         )
 
         assert "Task updated" in result
@@ -588,9 +528,7 @@ class TestGetTask:
             client = mock.MagicMock()
             mock_get_client.return_value = client
 
-            client.list_projects.return_value = [
-                {"id": "project123", "name": "Inbox"}
-            ]
+            client.list_projects.return_value = [{"id": "project123", "name": "Privat"}]
 
             client.get_task.return_value = {
                 "id": "task123",
@@ -604,7 +542,7 @@ class TestGetTask:
                 "timeZone": "America/New_York",
                 "isAllDay": False,
                 "reminders": ["TRIGGER:PT0S"],
-                "items": [{"id": "sub1", "title": "Subtask 1", "status": 0}]
+                "items": [{"id": "sub1", "title": "Subtask 1", "status": 0}],
             }
 
             yield client
@@ -614,10 +552,7 @@ class TestGetTask:
         """AC-007: get_task retrieves a task by project name and task ID."""
         from ticktick_mcp_py.server import get_task
 
-        result = await get_task(
-            project_name="Inbox",
-            task_id="task123"
-        )
+        result = await get_task(project_name="Privat", task_id="task123")
 
         assert "Test Task" in result
         mock_client.get_task.assert_called_once_with("project123", "task123")
@@ -627,10 +562,7 @@ class TestGetTask:
         """AC-007: get_task returns comprehensive task details."""
         from ticktick_mcp_py.server import get_task
 
-        result = await get_task(
-            project_name="Inbox",
-            task_id="task123"
-        )
+        result = await get_task(project_name="Privat", task_id="task123")
 
         # Should include key task information
         assert "Test Task" in result
@@ -641,10 +573,7 @@ class TestGetTask:
         """AC-007: get_task handles project not found."""
         from ticktick_mcp_py.server import get_task
 
-        result = await get_task(
-            project_name="NonExistent",
-            task_id="task123"
-        )
+        result = await get_task(project_name="NonExistent", task_id="task123")
 
         assert "not found" in result.lower()
 
@@ -653,10 +582,7 @@ class TestGetTask:
         """AC-007: get_task can also accept project_id directly."""
         from ticktick_mcp_py.server import get_task
 
-        result = await get_task(
-            project_id="project123",
-            task_id="task123"
-        )
+        result = await get_task(project_id="project123", task_id="task123")
 
         assert "Test Task" in result
         mock_client.get_task.assert_called_once_with("project123", "task123")
@@ -672,9 +598,7 @@ class TestSubtaskManagement:
             client = mock.MagicMock()
             mock_get_client.return_value = client
 
-            client.list_projects.return_value = [
-                {"id": "project123", "name": "Inbox"}
-            ]
+            client.list_projects.return_value = [{"id": "project123", "name": "Privat"}]
 
             # Existing task with subtasks
             client.list_tasks.return_value = [
@@ -682,16 +606,14 @@ class TestSubtaskManagement:
                     "id": "task123",
                     "title": "Parent Task",
                     "projectId": "project123",
-                    "items": [
-                        {"id": "sub1", "title": "Existing Subtask", "status": 0}
-                    ]
+                    "items": [{"id": "sub1", "title": "Existing Subtask", "status": 0}],
                 }
             ]
 
             client.update_task.return_value = {
                 "id": "task123",
                 "title": "Parent Task",
-                "projectId": "project123"
+                "projectId": "project123",
             }
 
             yield client
@@ -702,9 +624,7 @@ class TestSubtaskManagement:
         from ticktick_mcp_py.server import add_subtask
 
         result = await add_subtask(
-            task_title="Parent Task",
-            project_name="Inbox",
-            subtask_title="New Subtask"
+            task_title="Parent Task", project_name="Privat", subtask_title="New Subtask"
         )
 
         assert "Subtask added" in result or "added" in result.lower()
@@ -726,14 +646,14 @@ class TestSubtaskManagement:
                 "id": "task123",
                 "title": "Parent Task",
                 "projectId": "project123",
-                "items": []
+                "items": [],
             }
         ]
 
         result = await add_subtask(
             task_title="Parent Task",
-            project_name="Inbox",
-            subtask_title="First Subtask"
+            project_name="Privat",
+            subtask_title="First Subtask",
         )
 
         assert "added" in result.lower()
@@ -748,8 +668,8 @@ class TestSubtaskManagement:
 
         result = await complete_subtask(
             task_title="Parent Task",
-            project_name="Inbox",
-            subtask_title="Existing Subtask"
+            project_name="Privat",
+            subtask_title="Existing Subtask",
         )
 
         assert "completed" in result.lower()
@@ -758,8 +678,12 @@ class TestSubtaskManagement:
         assert "items" in call_args
         # Subtask should be marked as complete (status=1)
         completed_subtask = next(
-            (item for item in call_args["items"] if item["title"] == "Existing Subtask"),
-            None
+            (
+                item
+                for item in call_args["items"]
+                if item["title"] == "Existing Subtask"
+            ),
+            None,
         )
         assert completed_subtask is not None
         assert completed_subtask["status"] == 1
@@ -771,8 +695,8 @@ class TestSubtaskManagement:
 
         result = await complete_subtask(
             task_title="Parent Task",
-            project_name="Inbox",
-            subtask_title="NonExistent Subtask"
+            project_name="Privat",
+            subtask_title="NonExistent Subtask",
         )
 
         assert "not found" in result.lower()
@@ -784,8 +708,8 @@ class TestSubtaskManagement:
 
         result = await add_subtask(
             task_title="NonExistent Task",
-            project_name="Inbox",
-            subtask_title="New Subtask"
+            project_name="Privat",
+            subtask_title="New Subtask",
         )
 
         assert "not found" in result.lower()

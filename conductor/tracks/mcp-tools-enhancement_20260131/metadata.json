@@ -1,0 +1,8 @@
+{
+  "track_id": "mcp-tools-enhancement_20260131",
+  "type": "feature",
+  "status": "new",
+  "created_at": "2026-01-31T04:46:30Z",
+  "updated_at": "2026-01-31T04:46:30Z",
+  "description": "Improve and extend the exposed MCP tools. Integrate the TickTick API better."
+}
