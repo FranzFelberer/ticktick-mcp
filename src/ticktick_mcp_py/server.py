@@ -1,5 +1,6 @@
-from typing import Optional, List, Dict, Any, Literal
+from typing import Optional, List, Dict, Any, Literal, Callable, TypeVar
 from datetime import datetime
+import time
 from mcp.server.fastmcp import FastMCP
 from ticktick.oauth2 import OAuth2
 import requests
@@ -8,6 +9,77 @@ from ticktick_mcp_py.config import get_credentials, get_token_cache_path
 
 # Type alias for match modes
 MatchMode = Literal["exact", "partial", "fuzzy"]
+
+# Type variable for retry decorator
+T = TypeVar("T")
+
+# Retry configuration
+MAX_RETRIES = 3
+RETRY_DELAY = 1.0  # seconds
+RETRY_BACKOFF = 2.0  # exponential backoff multiplier
+
+
+def call_with_retry(func: Callable[..., T], *args, **kwargs) -> T:
+    """Call a function with retry logic for transient failures.
+
+    Retries on ConnectionError and Timeout with exponential backoff.
+    Does not retry on HTTPError (4xx, 5xx) as those are not transient.
+
+    Args:
+        func: The function to call
+        *args: Positional arguments to pass to the function
+        **kwargs: Keyword arguments to pass to the function
+
+    Returns:
+        The return value of the function
+
+    Raises:
+        The last exception if all retries are exhausted
+    """
+    last_exception = None
+    delay = RETRY_DELAY
+
+    for attempt in range(MAX_RETRIES):
+        try:
+            return func(*args, **kwargs)
+        except (
+            requests.exceptions.ConnectionError,
+            requests.exceptions.Timeout,
+        ) as e:
+            last_exception = e
+            if attempt < MAX_RETRIES - 1:
+                time.sleep(delay)
+                delay *= RETRY_BACKOFF
+        except requests.exceptions.HTTPError:
+            # Don't retry HTTP errors (4xx, 5xx) - they're not transient
+            raise
+
+    # All retries exhausted
+    raise last_exception
+
+
+def format_api_error(error: Exception) -> str:
+    """Format an API error into a user-friendly message with suggestions."""
+    if isinstance(error, requests.exceptions.ConnectionError):
+        return (
+            "Error: Connection failed. Please check your network connection "
+            "and try again. If the problem persists, the TickTick service may be temporarily unavailable."
+        )
+    elif isinstance(error, requests.exceptions.Timeout):
+        return (
+            "Error: Request timed out. The TickTick server took too long to respond. "
+            "Please try again in a few moments."
+        )
+    elif isinstance(error, requests.exceptions.HTTPError):
+        status_code = ""
+        if hasattr(error, "response") and error.response is not None:
+            status_code = f" (Status: {error.response.status_code})"
+        return (
+            f"Error: API request failed{status_code}. "
+            "Please check that your authentication is valid and try again."
+        )
+    else:
+        return f"Error: An unexpected error occurred: {str(error)}. Please try again."
 
 
 def format_date(date_str: Optional[str], include_time: bool = False) -> Optional[str]:
@@ -337,9 +409,12 @@ async def create_task(
 @mcp.tool()
 async def list_projects() -> str:
     """Lists all TickTick projects."""
-    client = get_client()
-    projects = client.list_projects()
-    return "\n".join([f"- {p['name']} (ID: {p['id']})" for p in projects])
+    try:
+        client = get_client()
+        projects = call_with_retry(client.list_projects)
+        return "\n".join([f"- {p['name']} (ID: {p['id']})" for p in projects])
+    except Exception as e:
+        return format_api_error(e)
 
 
 @mcp.tool()
@@ -350,83 +425,86 @@ async def list_tasks(project_name: Optional[str] = None) -> str:
     Args:
         project_name: Optional name of project to filter tasks by. If not provided, returns all tasks.
     """
-    client = get_client()
+    try:
+        client = get_client()
 
-    # If project name is provided, find the project ID
-    project_id = None
-    if project_name:
-        projects = client.list_projects()
-        project = next(
-            (p for p in projects if p["name"].lower() == project_name.lower()), None
-        )
-
-        if not project:
-            available_projects = ", ".join([p["name"] for p in projects])
-            return f"Project '{project_name}' not found. Available projects: {available_projects}"
-
-        project_id = project["id"]
-
-    # Get tasks
-    tasks = client.list_tasks(project_id)
-
-    if not tasks:
+        # If project name is provided, find the project ID
+        project_id = None
         if project_name:
-            return f"No tasks found in project '{project_name}'"
+            projects = call_with_retry(client.list_projects)
+            project = next(
+                (p for p in projects if p["name"].lower() == project_name.lower()), None
+            )
+
+            if not project:
+                available_projects = ", ".join([p["name"] for p in projects])
+                return f"Project '{project_name}' not found. Available projects: {available_projects}"
+
+            project_id = project["id"]
+
+        # Get tasks
+        tasks = call_with_retry(client.list_tasks, project_id)
+
+        if not tasks:
+            if project_name:
+                return f"No tasks found in project '{project_name}'"
+            else:
+                return "No tasks found"
+
+        # Format output
+        result = []
+        if project_name:
+            result.append(f"Tasks in '{project_name}':")
         else:
-            return "No tasks found"
+            result.append("All tasks:")
 
-    # Format output
-    result = []
-    if project_name:
-        result.append(f"Tasks in '{project_name}':")
-    else:
-        result.append("All tasks:")
+        for task in tasks:
+            title = task.get("title", "Untitled")
+            status = "✓" if task.get("status") == 2 else "○"
+            priority = task.get("priority", 0)
+            priority_str = ""
+            if priority == 5:
+                priority_str = " [HIGH]"
+            elif priority == 3:
+                priority_str = " [MEDIUM]"
+            elif priority == 1:
+                priority_str = " [LOW]"
 
-    for task in tasks:
-        title = task.get("title", "Untitled")
-        status = "✓" if task.get("status") == 2 else "○"
-        priority = task.get("priority", 0)
-        priority_str = ""
-        if priority == 5:
-            priority_str = " [HIGH]"
-        elif priority == 3:
-            priority_str = " [MEDIUM]"
-        elif priority == 1:
-            priority_str = " [LOW]"
+            # Format due date from API (use dueDate or startDate)
+            # Include time for non-all-day tasks
+            due_date_str = ""
+            due_date = task.get("dueDate") or task.get("startDate")
+            if due_date:
+                is_all_day = task.get("isAllDay", True)
+                formatted = format_date(due_date, include_time=not is_all_day)
+                if formatted:
+                    due_date_str = f" ({formatted})"
 
-        # Format due date from API (use dueDate or startDate)
-        # Include time for non-all-day tasks
-        due_date_str = ""
-        due_date = task.get("dueDate") or task.get("startDate")
-        if due_date:
-            is_all_day = task.get("isAllDay", True)
-            formatted = format_date(due_date, include_time=not is_all_day)
-            if formatted:
-                due_date_str = f" ({formatted})"
+            # Add reminders info
+            reminders_str = ""
+            reminders = task.get("reminders", [])
+            if reminders:
+                reminders_str = f" 🔔{len(reminders)}"
 
-        # Add reminders info
-        reminders_str = ""
-        reminders = task.get("reminders", [])
-        if reminders:
-            reminders_str = f" 🔔{len(reminders)}"
+            # Add subtasks info
+            subtasks_str = ""
+            items = task.get("items", [])
+            if items:
+                completed = sum(1 for i in items if i.get("status") == 1)
+                subtasks_str = f" [{completed}/{len(items)}]"
 
-        # Add subtasks info
-        subtasks_str = ""
-        items = task.get("items", [])
-        if items:
-            completed = sum(1 for i in items if i.get("status") == 1)
-            subtasks_str = f" [{completed}/{len(items)}]"
+            # Add project name if showing all tasks
+            project_info = ""
+            if not project_name and "_project_name" in task:
+                project_info = f" [{task['_project_name']}]"
 
-        # Add project name if showing all tasks
-        project_info = ""
-        if not project_name and "_project_name" in task:
-            project_info = f" [{task['_project_name']}]"
+            result.append(
+                f"{status} {title}{due_date_str}{priority_str}{reminders_str}{subtasks_str}{project_info}"
+            )
 
-        result.append(
-            f"{status} {title}{due_date_str}{priority_str}{reminders_str}{subtasks_str}{project_info}"
-        )
-
-    return "\n".join(result)
+        return "\n".join(result)
+    except Exception as e:
+        return format_api_error(e)
 
 
 @mcp.tool()
