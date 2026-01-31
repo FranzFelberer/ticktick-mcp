@@ -7,10 +7,10 @@
 - [x] Implement reminders parameter in create_task tool
 - [x] Verify tests pass and coverage >80%
 
-### Task 1.2: Enhance create_task with subtasks support (AC-002)
-- [ ] Write failing tests for create_task with items/subtasks parameter
-- [ ] Implement items parameter in create_task tool
-- [ ] Verify tests pass and coverage >80%
+### Task 1.2: Enhance create_task with subtasks support (AC-002) [c80e475]
+- [x] Write failing tests for create_task with items/subtasks parameter
+- [x] Implement items parameter in create_task tool
+- [x] Verify tests pass and coverage >80%
 
 ### Task 1.3: Implement proper date/time handling (AC-003, AC-004, AC-005)
 - [ ] Write failing tests for start_date, due_date, time_zone, and all_day parameters
