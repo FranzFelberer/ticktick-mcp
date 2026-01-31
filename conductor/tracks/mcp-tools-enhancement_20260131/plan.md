@@ -46,11 +46,11 @@
 
 ## Phase 2: Developer Experience Improvements [checkpoint: pending]
 
-### Task 2.1: Add task_id direct lookup support (AC-010)
-- [ ] Write failing tests for task lookup by ID
-- [ ] Add optional task_id parameter to update_task, complete_task, delete_task
-- [ ] Implement direct ID lookup path (bypass title search when ID provided)
-- [ ] Verify tests pass and coverage >80%
+### Task 2.1: Add task_id direct lookup support (AC-010) [476f7e9]
+- [x] Write failing tests for task lookup by ID
+- [x] Add optional task_id parameter to update_task, complete_task, delete_task
+- [x] Implement direct ID lookup path (bypass title search when ID provided)
+- [x] Verify tests pass and coverage >80%
 
 ### Task 2.2: Implement fuzzy/partial task matching (AC-011)
 - [ ] Write failing tests for fuzzy matching scenarios
