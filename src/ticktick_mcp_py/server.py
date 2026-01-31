@@ -92,6 +92,15 @@ class TickTickOpenAPIClient:
         response.raise_for_status()
         return response.json() if response.text else {}
 
+    def get_task(self, project_id: str, task_id: str):
+        """Get a single task by project ID and task ID."""
+        response = requests.get(
+            f"{self.BASE_URL}/project/{project_id}/task/{task_id}",
+            headers=self.headers
+        )
+        response.raise_for_status()
+        return response.json()
+
     def list_tasks(self, project_id: Optional[str] = None):
         """Get all tasks, optionally filtered by project."""
         if project_id:
@@ -287,6 +296,81 @@ async def list_tasks(project_name: Optional[str] = None) -> str:
         result.append(f"{status} {title}{due_date_str}{priority_str}{project_info}")
 
     return "\n".join(result)
+
+
+@mcp.tool()
+async def get_task(
+    task_id: str,
+    project_name: Optional[str] = None,
+    project_id: Optional[str] = None
+) -> str:
+    """
+    Retrieves a single task by its ID.
+
+    Args:
+        task_id: The ID of the task to retrieve
+        project_name: Name of the project containing the task (provide either this or project_id)
+        project_id: ID of the project containing the task (provide either this or project_name)
+    """
+    client = get_client()
+
+    # Resolve project ID
+    resolved_project_id = project_id
+    if not resolved_project_id and project_name:
+        projects = client.list_projects()
+        project = next((p for p in projects if p['name'].lower() == project_name.lower()), None)
+        if not project:
+            available_projects = ", ".join([p['name'] for p in projects])
+            return f"Project '{project_name}' not found. Available projects: {available_projects}"
+        resolved_project_id = project['id']
+
+    if not resolved_project_id:
+        return "Error: Either project_name or project_id must be provided"
+
+    # Get the task
+    task = client.get_task(resolved_project_id, task_id)
+
+    # Format output
+    lines = [
+        f"Task: {task.get('title', 'Untitled')}",
+        f"ID: {task.get('id')}",
+        f"Project ID: {task.get('projectId')}",
+    ]
+
+    if task.get('content'):
+        lines.append(f"Content: {task.get('content')}")
+
+    priority = task.get('priority', 0)
+    priority_map = {0: 'None', 1: 'Low', 3: 'Medium', 5: 'High'}
+    lines.append(f"Priority: {priority_map.get(priority, 'Unknown')}")
+
+    status = 'Completed' if task.get('status') == 2 else 'Active'
+    lines.append(f"Status: {status}")
+
+    if task.get('startDate'):
+        formatted = format_date(task.get('startDate'))
+        lines.append(f"Start Date: {formatted or task.get('startDate')}")
+
+    if task.get('dueDate'):
+        formatted = format_date(task.get('dueDate'))
+        lines.append(f"Due Date: {formatted or task.get('dueDate')}")
+
+    if task.get('timeZone'):
+        lines.append(f"Timezone: {task.get('timeZone')}")
+
+    if task.get('isAllDay') is not None:
+        lines.append(f"All Day: {task.get('isAllDay')}")
+
+    if task.get('reminders'):
+        lines.append(f"Reminders: {len(task.get('reminders'))} reminder(s)")
+
+    if task.get('items'):
+        items = task.get('items')
+        completed = sum(1 for i in items if i.get('status') == 1)
+        lines.append(f"Subtasks: {completed}/{len(items)} completed")
+
+    return "\n".join(lines)
+
 
 @mcp.tool()
 async def update_task(

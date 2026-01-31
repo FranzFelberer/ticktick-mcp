@@ -576,3 +576,87 @@ class TestUpdateTaskEnhancements:
         assert "dueDate" in call_args
         assert call_args["timeZone"] == "Europe/Paris"
         assert call_args["isAllDay"] is False
+
+
+class TestGetTask:
+    """Test suite for get_task tool (AC-007)."""
+
+    @pytest.fixture
+    def mock_client(self):
+        """Create a mock TickTick client."""
+        with mock.patch("ticktick_mcp_py.server.get_client") as mock_get_client:
+            client = mock.MagicMock()
+            mock_get_client.return_value = client
+
+            client.list_projects.return_value = [
+                {"id": "project123", "name": "Inbox"}
+            ]
+
+            client.get_task.return_value = {
+                "id": "task123",
+                "title": "Test Task",
+                "projectId": "project123",
+                "content": "Task content",
+                "priority": 3,
+                "status": 0,
+                "startDate": "2026-02-15T09:00:00+0000",
+                "dueDate": "2026-02-15T17:00:00+0000",
+                "timeZone": "America/New_York",
+                "isAllDay": False,
+                "reminders": ["TRIGGER:PT0S"],
+                "items": [{"id": "sub1", "title": "Subtask 1", "status": 0}]
+            }
+
+            yield client
+
+    @pytest.mark.asyncio
+    async def test_get_task_by_project_name_and_task_id(self, mock_client):
+        """AC-007: get_task retrieves a task by project name and task ID."""
+        from ticktick_mcp_py.server import get_task
+
+        result = await get_task(
+            project_name="Inbox",
+            task_id="task123"
+        )
+
+        assert "Test Task" in result
+        mock_client.get_task.assert_called_once_with("project123", "task123")
+
+    @pytest.mark.asyncio
+    async def test_get_task_returns_task_details(self, mock_client):
+        """AC-007: get_task returns comprehensive task details."""
+        from ticktick_mcp_py.server import get_task
+
+        result = await get_task(
+            project_name="Inbox",
+            task_id="task123"
+        )
+
+        # Should include key task information
+        assert "Test Task" in result
+        assert "task123" in result or "ID" in result
+
+    @pytest.mark.asyncio
+    async def test_get_task_project_not_found(self, mock_client):
+        """AC-007: get_task handles project not found."""
+        from ticktick_mcp_py.server import get_task
+
+        result = await get_task(
+            project_name="NonExistent",
+            task_id="task123"
+        )
+
+        assert "not found" in result.lower()
+
+    @pytest.mark.asyncio
+    async def test_get_task_with_project_id(self, mock_client):
+        """AC-007: get_task can also accept project_id directly."""
+        from ticktick_mcp_py.server import get_task
+
+        result = await get_task(
+            project_id="project123",
+            task_id="task123"
+        )
+
+        assert "Test Task" in result
+        mock_client.get_task.assert_called_once_with("project123", "task123")
