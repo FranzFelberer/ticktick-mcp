@@ -15,10 +15,32 @@ This file tracks all major tracks for the project. Each track has its own detail
 
 ---
 
-## [ ] Track: Async Performance
+## [~] Track: Async Performance
 *Link: [./tracks/async-performance_20260131/](./tracks/async-performance_20260131/)*
 
 **Status:** New
 - Async HTTP mit httpx statt sync requests
 - Client Singleton-Pattern für bessere Performance
 - Code-Refactoring in separate Module (client.py, utils.py, models.py)
+
+---
+
+## [ ] Track: Advanced Filtering
+*Link: [./tracks/advanced-filtering_20260131/](./tracks/advanced-filtering_20260131/)*
+
+**Status:** New
+- Filter nach Priorität (high, medium, low, none)
+- Filter nach Datum (today, tomorrow, this_week, overdue)
+- Filter nach Status (active, completed)
+- Kombinierbare Filter-Parameter
+
+---
+
+## [ ] Track: GTD Tools
+*Link: [./tracks/gtd-tools_20260131/](./tracks/gtd-tools_20260131/)*
+
+**Status:** New
+- `get_engaged_tasks()` - Dringende Tasks (high priority / due today / overdue)
+- `get_next_tasks()` - Nächste Tasks (medium priority / due tomorrow)
+- `get_weekly_review()` - Übersicht für Weekly Review
+- `get_someday_tasks()` - Tasks ohne Datum
