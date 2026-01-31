@@ -19,9 +19,17 @@ This document defines the technology choices for the TickTick MCP Server project
   - Enables integration with AI assistants (Claude, Gemini, etc.)
 
 ### HTTP Client
-- **requests**
-  - Synchronous HTTP client for TickTick API calls
-  - Simple, well-documented, widely used
+- **httpx>=0.27.0**
+  - Async HTTP client for TickTick API calls
+  - Drop-in replacement for `requests` with async support
+  - HTTP/2 support, modern API, fully typed
+  - Used with `AsyncClient` for non-blocking operations
+
+### Data Validation
+- **pydantic>=2.0.0**
+  - Data validation and serialization
+  - Type-safe models for Task, Project, Subtask
+  - Automatic JSON serialization/deserialization
 
 ### Authentication
 - **ticktick-py>=2.0.0**
@@ -55,19 +63,35 @@ This document defines the technology choices for the TickTick MCP Server project
 ticktick/
 ├── src/
 │   └── ticktick_mcp_py/
-│       ├── server.py       # Main MCP server implementation
+│       ├── server.py       # MCP tool definitions only
+│       ├── client.py       # AsyncTickTickClient (Singleton)
+│       ├── models.py       # Pydantic models (Task, Project, Subtask)
+│       ├── utils.py        # Utility functions (dates, matching, errors)
 │       ├── config.py       # Configuration management
 │       └── health.py       # Health check HTTP server
 ├── tests/                  # Test suite
+│   ├── test_server.py      # MCP tool tests
+│   ├── test_client.py      # Client tests
+│   ├── test_models.py      # Model tests
+│   └── test_utils.py       # Utility tests
 ├── conductor/              # Conductor workflow files
-├── Dockerfile              # Docker image configuration
-├── docker-compose.yml      # Docker Compose deployment
 ├── pyproject.toml          # Project configuration
 ├── .env                    # Environment variables (not in git)
 ├── .env.example            # Environment template
 ├── .token-oauth            # OAuth token cache (not in git)
 └── README.md
 ```
+
+### Module Responsibilities
+
+| Module | Responsibility |
+|--------|----------------|
+| `server.py` | MCP tool definitions, delegates to client |
+| `client.py` | Async HTTP client (Singleton), API calls |
+| `models.py` | Pydantic models for type safety |
+| `utils.py` | Date formatting, fuzzy matching, error handling |
+| `config.py` | Environment variables, credentials |
+| `health.py` | Health check endpoint |
 
 ## Deployment
 
