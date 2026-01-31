@@ -144,7 +144,9 @@ class TestCreateTaskSubtasks:
 
         items = [{"title": "Subtask 1"}, {"title": "Subtask 2", "status": 0}]
 
-        result = await create_task(title="Test Task", project_name="Privat", items=items)
+        result = await create_task(
+            title="Test Task", project_name="Privat", items=items
+        )
 
         assert "Task created" in result
         mock_client.create_task.assert_called_once()
@@ -166,7 +168,9 @@ class TestCreateTaskSubtasks:
             },
         ]
 
-        result = await create_task(title="Test Task", project_name="Privat", items=items)
+        result = await create_task(
+            title="Test Task", project_name="Privat", items=items
+        )
 
         assert "Task created" in result
         call_args = mock_client.create_task.call_args[0][0]
@@ -202,7 +206,9 @@ class TestCreateTaskSubtasks:
 
         items = [{"title": "Only subtask"}]
 
-        result = await create_task(title="Test Task", project_name="Privat", items=items)
+        result = await create_task(
+            title="Test Task", project_name="Privat", items=items
+        )
 
         assert "Task created" in result
         call_args = mock_client.create_task.call_args[0][0]
@@ -713,3 +719,148 @@ class TestSubtaskManagement:
         )
 
         assert "not found" in result.lower()
+
+
+class TestTaskIdDirectLookup:
+    """Test suite for task_id direct lookup support (AC-010)."""
+
+    @pytest.fixture
+    def mock_client(self):
+        """Create a mock TickTick client."""
+        with mock.patch("ticktick_mcp_py.server.get_client") as mock_get_client:
+            client = mock.MagicMock()
+            mock_get_client.return_value = client
+
+            # Setup default project response
+            client.list_projects.return_value = [{"id": "project123", "name": "Privat"}]
+
+            # Setup default task response
+            client.get_task.return_value = {
+                "id": "task456",
+                "title": "Existing Task",
+                "projectId": "project123",
+                "status": 0,
+            }
+
+            # Setup default list_tasks response
+            client.list_tasks.return_value = [
+                {"id": "task456", "title": "Existing Task", "projectId": "project123"}
+            ]
+
+            yield client
+
+    @pytest.mark.asyncio
+    async def test_update_task_with_task_id_bypasses_title_search(self, mock_client):
+        """AC-010: update_task with task_id bypasses title search."""
+        from ticktick_mcp_py.server import update_task
+
+        # Setup mock to return updated task
+        mock_client.update_task.return_value = {
+            "id": "task456",
+            "title": "Updated Title",
+            "projectId": "project123",
+        }
+
+        result = await update_task(
+            task_title="",  # Empty title since we're using task_id
+            project_name="Privat",
+            task_id="task456",
+            new_title="Updated Title",
+        )
+
+        # Verify task was updated
+        assert "updated" in result.lower()
+
+        # Verify list_tasks was NOT called (bypassed title search)
+        mock_client.list_tasks.assert_not_called()
+
+        # Verify get_task was called to fetch task data
+        mock_client.get_task.assert_called_once()
+
+    @pytest.mark.asyncio
+    async def test_complete_task_with_task_id_bypasses_title_search(self, mock_client):
+        """AC-010: complete_task with task_id bypasses title search."""
+        from ticktick_mcp_py.server import complete_task
+
+        mock_client.complete_task.return_value = {}
+
+        result = await complete_task(
+            task_title="",  # Empty title since we're using task_id
+            project_name="Privat",
+            task_id="task456",
+        )
+
+        # Verify task was completed
+        assert "completed" in result.lower()
+
+        # Verify list_tasks was NOT called (bypassed title search)
+        mock_client.list_tasks.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_delete_task_with_task_id_bypasses_title_search(self, mock_client):
+        """AC-010: delete_task with task_id bypasses title search."""
+        from ticktick_mcp_py.server import delete_task
+
+        mock_client.delete_task.return_value = {}
+
+        result = await delete_task(
+            task_title="",  # Empty title since we're using task_id
+            project_name="Privat",
+            task_id="task456",
+        )
+
+        # Verify task was deleted
+        assert "deleted" in result.lower()
+
+        # Verify list_tasks was NOT called (bypassed title search)
+        mock_client.list_tasks.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_update_task_with_task_id_and_project_id(self, mock_client):
+        """AC-010: update_task works with both task_id and project_id."""
+        from ticktick_mcp_py.server import update_task
+
+        mock_client.update_task.return_value = {
+            "id": "task456",
+            "title": "Updated Title",
+            "projectId": "project123",
+        }
+
+        result = await update_task(
+            task_title="",
+            project_name="",  # Empty since we use project_id
+            task_id="task456",
+            project_id="project123",
+            new_title="Updated Title",
+        )
+
+        # Verify task was updated
+        assert "updated" in result.lower()
+
+        # Verify list_projects was NOT called (bypassed project lookup)
+        mock_client.list_projects.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_update_task_falls_back_to_title_search_without_task_id(
+        self, mock_client
+    ):
+        """AC-010: update_task falls back to title search when task_id not provided."""
+        from ticktick_mcp_py.server import update_task
+
+        mock_client.update_task.return_value = {
+            "id": "task456",
+            "title": "Updated Title",
+            "projectId": "project123",
+        }
+
+        result = await update_task(
+            task_title="Existing Task",
+            project_name="Privat",
+            new_title="Updated Title",
+        )
+
+        # Verify task was updated
+        assert "updated" in result.lower()
+
+        # Verify list_tasks WAS called (used title search)
+        mock_client.list_tasks.assert_called_once()

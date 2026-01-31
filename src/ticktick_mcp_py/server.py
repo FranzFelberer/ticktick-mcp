@@ -396,6 +396,8 @@ async def update_task(
     new_all_day: Optional[bool] = None,
     new_reminders: Optional[List[str]] = None,
     new_items: Optional[List[Dict[str, Any]]] = None,
+    task_id: Optional[str] = None,
+    project_id: Optional[str] = None,
 ) -> str:
     """
     Updates an existing task by finding it by title and project name.
@@ -412,39 +414,52 @@ async def update_task(
         new_all_day: Whether this is an all-day task (True/False)
         new_reminders: New list of reminder triggers (replaces existing)
         new_items: New list of subtasks (replaces existing)
+        task_id: Direct task ID (bypasses title search if provided)
+        project_id: Direct project ID (bypasses project name lookup if provided)
     """
     client = get_client()
 
-    # Find project
-    projects = client.list_projects()
-    project = next(
-        (p for p in projects if p["name"].lower() == project_name.lower()), None
-    )
-
-    if not project:
-        available_projects = ", ".join([p["name"] for p in projects])
-        return f"Project '{project_name}' not found. Available projects: {available_projects}"
-
-    # Get tasks in project
-    tasks = client.list_tasks(project["id"])
-    task = next((t for t in tasks if t["title"].lower() == task_title.lower()), None)
-
-    if not task:
-        # Try partial match (contains)
-        task = next(
-            (t for t in tasks if task_title.lower() in t["title"].lower()), None
+    # Resolve project ID - use direct ID if provided, otherwise lookup by name
+    resolved_project_id = project_id
+    if not resolved_project_id:
+        projects = client.list_projects()
+        project = next(
+            (p for p in projects if p["name"].lower() == project_name.lower()), None
         )
 
-    if not task:
-        available_titles = [t["title"] for t in tasks[:10]]  # Show first 10
-        return f"Task '{task_title}' not found in project '{project_name}'. Available tasks: {available_titles}"
+        if not project:
+            available_projects = ", ".join([p["name"] for p in projects])
+            return f"Project '{project_name}' not found. Available projects: {available_projects}"
+        resolved_project_id = project["id"]
 
-    task_id = task["id"]
+    # Resolve task - use direct ID if provided, otherwise search by title
+    if task_id:
+        # Direct lookup by ID - fetch task data
+        task = client.get_task(resolved_project_id, task_id)
+        resolved_task_id = task_id
+    else:
+        # Fallback to title search
+        tasks = client.list_tasks(resolved_project_id)
+        task = next(
+            (t for t in tasks if t["title"].lower() == task_title.lower()), None
+        )
+
+        if not task:
+            # Try partial match (contains)
+            task = next(
+                (t for t in tasks if task_title.lower() in t["title"].lower()), None
+            )
+
+        if not task:
+            available_titles = [t["title"] for t in tasks[:10]]  # Show first 10
+            return f"Task '{task_title}' not found in project '{project_name}'. Available tasks: {available_titles}"
+
+        resolved_task_id = task["id"]
 
     # Build update data using existing task data
     update_data = {
-        "id": task_id,
-        "projectId": project["id"],
+        "id": resolved_task_id,
+        "projectId": resolved_project_id,
         "title": new_title if new_title else task.get("title"),
     }
 
@@ -492,7 +507,7 @@ async def update_task(
         if field in task and field not in update_data:
             update_data[field] = task[field]
 
-    updated_task = client.update_task(task_id, update_data)
+    updated_task = client.update_task(resolved_task_id, update_data)
     return f"Task updated: {updated_task.get('title')}"
 
 
@@ -646,89 +661,119 @@ async def complete_subtask(
 
 
 @mcp.tool()
-async def complete_task(task_title: str, project_name: str) -> str:
+async def complete_task(
+    task_title: str,
+    project_name: str,
+    task_id: Optional[str] = None,
+    project_id: Optional[str] = None,
+) -> str:
     """
     Marks a task as complete by finding it by title and project name.
 
     Args:
         task_title: The title of the task to complete
         project_name: Name of the project containing the task
+        task_id: Direct task ID (bypasses title search if provided)
+        project_id: Direct project ID (bypasses project name lookup if provided)
     """
     client = get_client()
 
-    # Find project
-    projects = client.list_projects()
-    project = next(
-        (p for p in projects if p["name"].lower() == project_name.lower()), None
-    )
-
-    if not project:
-        available_projects = ", ".join([p["name"] for p in projects])
-        return f"Project '{project_name}' not found. Available projects: {available_projects}"
-
-    # Get tasks in project
-    tasks = client.list_tasks(project["id"])
-    task = next((t for t in tasks if t["title"].lower() == task_title.lower()), None)
-
-    if not task:
-        # Try partial match (contains)
-        task = next(
-            (t for t in tasks if task_title.lower() in t["title"].lower()), None
+    # Resolve project ID - use direct ID if provided, otherwise lookup by name
+    resolved_project_id = project_id
+    if not resolved_project_id:
+        projects = client.list_projects()
+        project = next(
+            (p for p in projects if p["name"].lower() == project_name.lower()), None
         )
 
-    if not task:
-        available_titles = [t["title"] for t in tasks[:10]]
-        return f"Task '{task_title}' not found in project '{project_name}'. Available tasks: {available_titles}"
+        if not project:
+            available_projects = ", ".join([p["name"] for p in projects])
+            return f"Project '{project_name}' not found. Available projects: {available_projects}"
+        resolved_project_id = project["id"]
 
-    task_id = task["id"]
-    project_id = project["id"]
+    # Resolve task ID - use direct ID if provided, otherwise search by title
+    resolved_task_id = task_id
+    task_display_name = task_title
+    if not resolved_task_id:
+        tasks = client.list_tasks(resolved_project_id)
+        task = next(
+            (t for t in tasks if t["title"].lower() == task_title.lower()), None
+        )
+
+        if not task:
+            # Try partial match (contains)
+            task = next(
+                (t for t in tasks if task_title.lower() in t["title"].lower()), None
+            )
+
+        if not task:
+            available_titles = [t["title"] for t in tasks[:10]]
+            return f"Task '{task_title}' not found in project '{project_name}'. Available tasks: {available_titles}"
+
+        resolved_task_id = task["id"]
+        task_display_name = task["title"]
 
     # Complete the task
-    client.complete_task(project_id, task_id)
-    return f"Task completed: {task_title}"
+    client.complete_task(resolved_project_id, resolved_task_id)
+    return f"Task completed: {task_display_name or resolved_task_id}"
 
 
 @mcp.tool()
-async def delete_task(task_title: str, project_name: str) -> str:
+async def delete_task(
+    task_title: str,
+    project_name: str,
+    task_id: Optional[str] = None,
+    project_id: Optional[str] = None,
+) -> str:
     """
     Deletes a task by finding it by title and project name.
 
     Args:
         task_title: The title of the task to delete
         project_name: Name of the project containing the task
+        task_id: Direct task ID (bypasses title search if provided)
+        project_id: Direct project ID (bypasses project name lookup if provided)
     """
     client = get_client()
 
-    # Find project
-    projects = client.list_projects()
-    project = next(
-        (p for p in projects if p["name"].lower() == project_name.lower()), None
-    )
-
-    if not project:
-        available_projects = ", ".join([p["name"] for p in projects])
-        return f"Project '{project_name}' not found. Available projects: {available_projects}"
-
-    # Get tasks in project
-    tasks = client.list_tasks(project["id"])
-    task = next((t for t in tasks if t["title"].lower() == task_title.lower()), None)
-
-    if not task:
-        # Try partial match (contains)
-        task = next(
-            (t for t in tasks if task_title.lower() in t["title"].lower()), None
+    # Resolve project ID - use direct ID if provided, otherwise lookup by name
+    resolved_project_id = project_id
+    if not resolved_project_id:
+        projects = client.list_projects()
+        project = next(
+            (p for p in projects if p["name"].lower() == project_name.lower()), None
         )
 
-    if not task:
-        available_titles = [t["title"] for t in tasks[:10]]
-        return f"Task '{task_title}' not found in project '{project_name}'. Available tasks: {available_titles}"
+        if not project:
+            available_projects = ", ".join([p["name"] for p in projects])
+            return f"Project '{project_name}' not found. Available projects: {available_projects}"
+        resolved_project_id = project["id"]
 
-    task_id = task["id"]
-    project_id = project["id"]
+    # Resolve task ID - use direct ID if provided, otherwise search by title
+    resolved_task_id = task_id
+    task_display_name = task_title
+    if not resolved_task_id:
+        tasks = client.list_tasks(resolved_project_id)
+        task = next(
+            (t for t in tasks if t["title"].lower() == task_title.lower()), None
+        )
+
+        if not task:
+            # Try partial match (contains)
+            task = next(
+                (t for t in tasks if task_title.lower() in t["title"].lower()), None
+            )
+
+        if not task:
+            available_titles = [t["title"] for t in tasks[:10]]
+            return f"Task '{task_title}' not found in project '{project_name}'. Available tasks: {available_titles}"
+
+        resolved_task_id = task["id"]
+        task_display_name = task["title"]
 
     # Delete the task
-    client.delete_task(project_id, task_id)
-    return f"Task deleted: {task_title}"
+    client.delete_task(resolved_project_id, resolved_task_id)
+    return f"Task deleted: {task_display_name or resolved_task_id}"
 
 
 def main():
