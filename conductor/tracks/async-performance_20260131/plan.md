@@ -1,0 +1,76 @@
+# Plan: Async Performance
+
+## Phase 1: Vorbereitung und Infrastruktur
+
+### Task 1.1: Dependencies und Tech-Stack aktualisieren (AC-009, AC-010)
+- [ ] `httpx` zu `pyproject.toml` hinzufügen
+- [ ] `pydantic` zu `pyproject.toml` hinzufügen (falls nicht vorhanden)
+- [ ] `tech-stack.md` aktualisieren (httpx, neue Modulstruktur)
+- [ ] Dependencies installieren und verifizieren
+
+### Task 1.2: Conductor - User Manual Verification 'Phase 1' (Protocol in workflow.md)
+
+---
+
+## Phase 2: Module extrahieren (Utils & Models)
+
+### Task 2.1: Utils-Modul erstellen (AC-004)
+- [ ] Write failing tests für utils-Funktionen
+- [ ] Neues Modul `src/ticktick_mcp_py/utils.py` erstellen
+- [ ] `format_date`, `format_date_for_api` extrahieren
+- [ ] `format_api_error` extrahieren
+- [ ] `levenshtein_distance`, `find_task_by_title` extrahieren
+- [ ] `call_with_retry` extrahieren (später async anpassen)
+- [ ] Tests verifizieren und Coverage >80%
+
+### Task 2.2: Models-Modul erstellen (AC-005)
+- [ ] Write failing tests für Pydantic-Models
+- [ ] Neues Modul `src/ticktick_mcp_py/models.py` erstellen
+- [ ] `TaskModel` mit allen Feldern definieren
+- [ ] `ProjectModel` definieren
+- [ ] `SubtaskModel` definieren
+- [ ] Tests verifizieren und Coverage >80%
+
+### Task 2.3: Conductor - User Manual Verification 'Phase 2' (Protocol in workflow.md)
+
+---
+
+## Phase 3: Async Client implementieren
+
+### Task 3.1: AsyncTickTickClient erstellen (AC-001, AC-003)
+- [ ] Write failing tests für async client methods
+- [ ] Neues Modul `src/ticktick_mcp_py/client.py` erstellen
+- [ ] `AsyncTickTickClient` Klasse mit `httpx.AsyncClient`
+- [ ] Async Methoden: `list_projects()`, `list_tasks()`, `get_task()`
+- [ ] Async Methoden: `create_task()`, `update_task()`
+- [ ] Async Methoden: `complete_task()`, `delete_task()`
+- [ ] Tests verifizieren und Coverage >80%
+
+### Task 3.2: Singleton-Pattern implementieren (AC-002)
+- [ ] Write failing tests für Singleton-Verhalten
+- [ ] `get_client()` als async Singleton implementieren
+- [ ] Client-Instanz cachen (modul-level oder class-level)
+- [ ] Token-Laden nur beim ersten Aufruf
+- [ ] Tests verifizieren
+
+### Task 3.3: Conductor - User Manual Verification 'Phase 3' (Protocol in workflow.md)
+
+---
+
+## Phase 4: Server refactoren
+
+### Task 4.1: Server.py auf neue Module umstellen (AC-006)
+- [ ] Imports von `utils`, `models`, `client` hinzufügen
+- [ ] Alte Inline-Funktionen durch Imports ersetzen
+- [ ] `get_client()` auf async Singleton umstellen
+- [ ] Alle Tool-Funktionen auf async client umstellen
+- [ ] Alte `TickTickOpenAPIClient` Klasse entfernen
+- [ ] Alte Hilfsfunktionen entfernen
+
+### Task 4.2: Tests anpassen und verifizieren (AC-007, AC-008)
+- [ ] Test-Imports aktualisieren
+- [ ] Mocks für async client anpassen
+- [ ] Alle Tests ausführen und Fehler beheben
+- [ ] Coverage-Report generieren (>80%)
+
+### Task 4.3: Conductor - User Manual Verification 'Phase 4' (Protocol in workflow.md)

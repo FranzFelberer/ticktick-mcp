@@ -12,3 +12,13 @@ This file tracks all major tracks for the project. Each track has its own detail
 - Phase 2: Developer Experience - COMPLETE (5 ACs implemented)
 - Phase 3: V2 API Investigation - COMPLETE (investigated, NOT FEASIBLE due to security)
 - Documentation: COMPLETE
+
+---
+
+## [ ] Track: Async Performance
+*Link: [./tracks/async-performance_20260131/](./tracks/async-performance_20260131/)*
+
+**Status:** New
+- Async HTTP mit httpx statt sync requests
+- Client Singleton-Pattern für bessere Performance
+- Code-Refactoring in separate Module (client.py, utils.py, models.py)
