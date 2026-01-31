@@ -1,6 +1,6 @@
 # Plan: MCP Tools Enhancement
 
-## Phase 1: Open API Features - Core Task Enhancements [checkpoint: pending]
+## Phase 1: Open API Features - Core Task Enhancements [checkpoint: ff85d04]
 
 ### Task 1.1: Enhance create_task with reminders support (AC-001) [f5f658e]
 - [x] Write failing tests for create_task with reminders parameter
@@ -37,7 +37,10 @@
 - [x] Implement complete_subtask tool (marks subtask complete via update)
 - [x] Verify tests pass and coverage >80%
 
-### Task 1.7: Conductor - User Manual Verification 'Phase 1' (Protocol in workflow.md)
+### Task 1.7: Conductor - User Manual Verification 'Phase 1' (Protocol in workflow.md) [ff85d04]
+- [x] Automated tests passed (43/43)
+- [x] Manual verification completed
+- [x] User confirmed: "yes"
 
 ---
 
