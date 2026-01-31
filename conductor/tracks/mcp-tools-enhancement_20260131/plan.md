@@ -20,10 +20,10 @@
 - [x] Support both date-only (YYYY-MM-DD) and datetime (YYYY-MM-DDTHH:MM:SS) formats
 - [x] Verify tests pass and coverage >80%
 
-### Task 1.4: Enhance update_task with new parameters (AC-006)
-- [ ] Write failing tests for update_task with reminders, subtasks, dates, timezone, all_day
-- [ ] Implement all new parameters in update_task tool
-- [ ] Verify tests pass and coverage >80%
+### Task 1.4: Enhance update_task with new parameters (AC-006) [d4c56c2]
+- [x] Write failing tests for update_task with reminders, subtasks, dates, timezone, all_day
+- [x] Implement all new parameters in update_task tool
+- [x] Verify tests pass and coverage >80%
 
 ### Task 1.5: Implement get_task tool (AC-007)
 - [ ] Write failing tests for get_task by project and task ID
