@@ -58,12 +58,12 @@
 - [x] Add match_mode parameter (exact, partial, fuzzy) with sensible default
 - [x] Verify tests pass and coverage >80%
 
-### Task 2.3: Enhance list_tasks output formatting (AC-012)
-- [ ] Write failing tests for enhanced output format
-- [ ] Update list_tasks to show reminders info (count or next reminder)
-- [ ] Update list_tasks to show subtasks count and completion status
-- [ ] Update list_tasks to show formatted times (not just dates)
-- [ ] Verify tests pass and coverage >80%
+### Task 2.3: Enhance list_tasks output formatting (AC-012) [2a83d22]
+- [x] Write failing tests for enhanced output format
+- [x] Update list_tasks to show reminders info (count or next reminder)
+- [x] Update list_tasks to show subtasks count and completion status
+- [x] Update list_tasks to show formatted times (not just dates)
+- [x] Verify tests pass and coverage >80%
 
 ### Task 2.4: Implement better error handling (AC-013, AC-014)
 - [ ] Write failing tests for error scenarios and retry logic
