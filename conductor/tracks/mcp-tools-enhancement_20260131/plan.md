@@ -52,11 +52,11 @@
 - [x] Implement direct ID lookup path (bypass title search when ID provided)
 - [x] Verify tests pass and coverage >80%
 
-### Task 2.2: Implement fuzzy/partial task matching (AC-011)
-- [ ] Write failing tests for fuzzy matching scenarios
-- [ ] Implement fuzzy matching algorithm for task title search
-- [ ] Add match_mode parameter (exact, partial, fuzzy) with sensible default
-- [ ] Verify tests pass and coverage >80%
+### Task 2.2: Implement fuzzy/partial task matching (AC-011) [eee21d9]
+- [x] Write failing tests for fuzzy matching scenarios
+- [x] Implement fuzzy matching algorithm for task title search
+- [x] Add match_mode parameter (exact, partial, fuzzy) with sensible default
+- [x] Verify tests pass and coverage >80%
 
 ### Task 2.3: Enhance list_tasks output formatting (AC-012)
 - [ ] Write failing tests for enhanced output format
