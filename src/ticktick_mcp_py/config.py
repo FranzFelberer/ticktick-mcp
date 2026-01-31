@@ -12,6 +12,7 @@ from typing import Tuple
 # Try to load .env file if it exists, but don't require it
 try:
     from dotenv import load_dotenv
+
     load_dotenv()
 except ImportError:
     pass
