@@ -2,11 +2,11 @@
 
 ## Phase 1: Vorbereitung und Infrastruktur
 
-### Task 1.1: Dependencies und Tech-Stack aktualisieren (AC-009, AC-010)
-- [ ] `httpx` zu `pyproject.toml` hinzufügen
-- [ ] `pydantic` zu `pyproject.toml` hinzufügen (falls nicht vorhanden)
-- [ ] `tech-stack.md` aktualisieren (httpx, neue Modulstruktur)
-- [ ] Dependencies installieren und verifizieren
+### Task 1.1: Dependencies und Tech-Stack aktualisieren (AC-009, AC-010) [6bcfdc2]
+- [x] `httpx` zu `pyproject.toml` hinzufügen
+- [x] `pydantic` zu `pyproject.toml` hinzufügen (falls nicht vorhanden)
+- [x] `tech-stack.md` aktualisieren (httpx, neue Modulstruktur)
+- [x] Dependencies installieren und verifizieren
 
 ### Task 1.2: Conductor - User Manual Verification 'Phase 1' (Protocol in workflow.md)
 
