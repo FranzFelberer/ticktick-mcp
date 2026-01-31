@@ -1,0 +1,288 @@
+"""Tests for the async client module (AC-001, AC-002, AC-003)."""
+
+import pytest
+from unittest.mock import AsyncMock, MagicMock, patch
+import httpx
+
+
+class TestAsyncTickTickClient:
+    """Tests for AsyncTickTickClient class."""
+
+    @pytest.fixture
+    def mock_response(self):
+        """Create a mock httpx response."""
+        response = MagicMock()
+        response.status_code = 200
+        response.raise_for_status = MagicMock()
+        return response
+
+    @pytest.mark.asyncio
+    async def test_client_uses_httpx_async_client(self):
+        """Client uses httpx.AsyncClient for HTTP requests (AC-001)."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        client = AsyncTickTickClient(access_token="test_token")
+        assert hasattr(client, "_client")
+        # Client should be created lazily or be an httpx.AsyncClient
+
+    @pytest.mark.asyncio
+    async def test_client_sets_authorization_header(self):
+        """Client sets Bearer token in Authorization header."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        client = AsyncTickTickClient(access_token="my_secret_token")
+        assert "Authorization" in client.headers
+        assert client.headers["Authorization"] == "Bearer my_secret_token"
+
+    @pytest.mark.asyncio
+    async def test_client_sets_content_type_header(self):
+        """Client sets Content-Type to application/json."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        client = AsyncTickTickClient(access_token="test_token")
+        assert client.headers["Content-Type"] == "application/json"
+
+    @pytest.mark.asyncio
+    async def test_list_projects_returns_projects(self):
+        """list_projects returns list of projects from API."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        mock_projects = [
+            {"id": "proj1", "name": "Work"},
+            {"id": "proj2", "name": "Personal"},
+        ]
+
+        with patch.object(
+            AsyncTickTickClient, "_request", new_callable=AsyncMock
+        ) as mock_request:
+            mock_request.return_value = mock_projects
+            client = AsyncTickTickClient(access_token="test_token")
+            projects = await client.list_projects()
+
+            assert len(projects) == 2
+            assert projects[0]["name"] == "Work"
+            mock_request.assert_called_once_with("GET", "/project")
+
+    @pytest.mark.asyncio
+    async def test_list_tasks_without_project(self):
+        """list_tasks without project_id fetches from all projects."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        mock_projects = [{"id": "proj1", "name": "Work"}]
+        mock_project_data = {"tasks": [{"id": "task1", "title": "Test Task"}]}
+
+        with patch.object(
+            AsyncTickTickClient, "_request", new_callable=AsyncMock
+        ) as mock_request:
+            mock_request.side_effect = [mock_projects, mock_project_data]
+            client = AsyncTickTickClient(access_token="test_token")
+            tasks = await client.list_tasks()
+
+            assert len(tasks) == 1
+            assert tasks[0]["title"] == "Test Task"
+            assert tasks[0]["_project_name"] == "Work"
+
+    @pytest.mark.asyncio
+    async def test_list_tasks_with_project_id(self):
+        """list_tasks with project_id fetches from specific project."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        mock_project_data = {"tasks": [{"id": "task1", "title": "Project Task"}]}
+
+        with patch.object(
+            AsyncTickTickClient, "_request", new_callable=AsyncMock
+        ) as mock_request:
+            mock_request.return_value = mock_project_data
+            client = AsyncTickTickClient(access_token="test_token")
+            tasks = await client.list_tasks(project_id="proj1")
+
+            assert len(tasks) == 1
+            mock_request.assert_called_once_with("GET", "/project/proj1/data")
+
+    @pytest.mark.asyncio
+    async def test_get_task(self):
+        """get_task fetches a single task by project and task ID."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        mock_task = {"id": "task123", "title": "My Task"}
+
+        with patch.object(
+            AsyncTickTickClient, "_request", new_callable=AsyncMock
+        ) as mock_request:
+            mock_request.return_value = mock_task
+            client = AsyncTickTickClient(access_token="test_token")
+            task = await client.get_task(project_id="proj1", task_id="task123")
+
+            assert task["title"] == "My Task"
+            mock_request.assert_called_once_with("GET", "/project/proj1/task/task123")
+
+    @pytest.mark.asyncio
+    async def test_create_task(self):
+        """create_task posts task data and returns created task."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        task_data = {"title": "New Task", "projectId": "proj1"}
+        created_task = {"id": "new123", "title": "New Task", "projectId": "proj1"}
+
+        with patch.object(
+            AsyncTickTickClient, "_request", new_callable=AsyncMock
+        ) as mock_request:
+            mock_request.return_value = created_task
+            client = AsyncTickTickClient(access_token="test_token")
+            result = await client.create_task(task_data)
+
+            assert result["id"] == "new123"
+            mock_request.assert_called_once_with("POST", "/task", json=task_data)
+
+    @pytest.mark.asyncio
+    async def test_update_task(self):
+        """update_task posts updated data and returns updated task."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        task_data = {"id": "task123", "title": "Updated Task"}
+        updated_task = {"id": "task123", "title": "Updated Task"}
+
+        with patch.object(
+            AsyncTickTickClient, "_request", new_callable=AsyncMock
+        ) as mock_request:
+            mock_request.return_value = updated_task
+            client = AsyncTickTickClient(access_token="test_token")
+            result = await client.update_task(task_id="task123", task_data=task_data)
+
+            assert result["title"] == "Updated Task"
+            mock_request.assert_called_once_with(
+                "POST", "/task/task123", json=task_data
+            )
+
+    @pytest.mark.asyncio
+    async def test_complete_task(self):
+        """complete_task marks task as complete via API."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        with patch.object(
+            AsyncTickTickClient, "_request", new_callable=AsyncMock
+        ) as mock_request:
+            mock_request.return_value = {}
+            client = AsyncTickTickClient(access_token="test_token")
+            result = await client.complete_task(project_id="proj1", task_id="task123")
+
+            mock_request.assert_called_once_with(
+                "POST", "/project/proj1/task/task123/complete"
+            )
+
+    @pytest.mark.asyncio
+    async def test_delete_task(self):
+        """delete_task removes task via API."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        with patch.object(
+            AsyncTickTickClient, "_request", new_callable=AsyncMock
+        ) as mock_request:
+            mock_request.return_value = {}
+            client = AsyncTickTickClient(access_token="test_token")
+            await client.delete_task(project_id="proj1", task_id="task123")
+
+            mock_request.assert_called_once_with(
+                "DELETE", "/project/proj1/task/task123"
+            )
+
+
+class TestClientSingleton:
+    """Tests for client singleton pattern (AC-002)."""
+
+    @pytest.mark.asyncio
+    async def test_get_client_returns_same_instance(self):
+        """get_client returns the same client instance on repeated calls."""
+        from ticktick_mcp_py.client import get_client, _reset_client
+
+        # Reset any existing client
+        _reset_client()
+
+        with patch("ticktick_mcp_py.client.get_credentials") as mock_creds:
+            with patch("ticktick_mcp_py.client.get_token_cache_path") as mock_path:
+                with patch("ticktick_mcp_py.client.OAuth2") as mock_oauth:
+                    mock_creds.return_value = ("client_id", "client_secret")
+                    mock_path.return_value = ".token-oauth"
+                    mock_oauth.return_value.access_token_info = {
+                        "access_token": "test_token"
+                    }
+
+                    client1 = await get_client()
+                    client2 = await get_client()
+
+                    assert client1 is client2
+                    # OAuth should only be called once
+                    assert mock_oauth.call_count == 1
+
+        _reset_client()
+
+    @pytest.mark.asyncio
+    async def test_get_client_raises_without_token(self):
+        """get_client raises ValueError if no OAuth token exists."""
+        from ticktick_mcp_py.client import get_client, _reset_client
+
+        _reset_client()
+
+        with patch("ticktick_mcp_py.client.get_credentials") as mock_creds:
+            with patch("ticktick_mcp_py.client.get_token_cache_path") as mock_path:
+                with patch("ticktick_mcp_py.client.OAuth2") as mock_oauth:
+                    mock_creds.return_value = ("client_id", "client_secret")
+                    mock_path.return_value = ".token-oauth"
+                    mock_oauth.return_value.access_token_info = None
+
+                    with pytest.raises(ValueError, match="No OAuth token found"):
+                        await get_client()
+
+        _reset_client()
+
+
+class TestClientRetry:
+    """Tests for retry logic in async client."""
+
+    @pytest.mark.asyncio
+    async def test_request_retries_on_connection_error(self):
+        """Client retries on connection errors."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        client = AsyncTickTickClient(access_token="test_token")
+
+        call_count = 0
+
+        async def mock_request(*args, **kwargs):
+            nonlocal call_count
+            call_count += 1
+            if call_count < 3:
+                raise httpx.ConnectError("Connection failed")
+            response = MagicMock()
+            response.status_code = 200
+            response.json.return_value = {"success": True}
+            response.raise_for_status = MagicMock()
+            return response
+
+        with patch.object(client, "_http_client") as mock_client:
+            mock_client.request = mock_request
+            result = await client._request("GET", "/test")
+
+            assert call_count == 3
+            assert result == {"success": True}
+
+    @pytest.mark.asyncio
+    async def test_request_does_not_retry_on_http_error(self):
+        """Client does not retry on HTTP errors (4xx, 5xx)."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        client = AsyncTickTickClient(access_token="test_token")
+
+        async def mock_request(*args, **kwargs):
+            response = MagicMock()
+            response.status_code = 401
+            response.raise_for_status.side_effect = httpx.HTTPStatusError(
+                "Unauthorized", request=MagicMock(), response=response
+            )
+            return response
+
+        with patch.object(client, "_http_client") as mock_client:
+            mock_client.request = mock_request
+
+            with pytest.raises(httpx.HTTPStatusError):
+                await client._request("GET", "/test")

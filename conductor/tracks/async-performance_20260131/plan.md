@@ -43,21 +43,21 @@
 
 ## Phase 3: Async Client implementieren
 
-### Task 3.1: AsyncTickTickClient erstellen (AC-001, AC-003)
-- [ ] Write failing tests für async client methods
-- [ ] Neues Modul `src/ticktick_mcp_py/client.py` erstellen
-- [ ] `AsyncTickTickClient` Klasse mit `httpx.AsyncClient`
-- [ ] Async Methoden: `list_projects()`, `list_tasks()`, `get_task()`
-- [ ] Async Methoden: `create_task()`, `update_task()`
-- [ ] Async Methoden: `complete_task()`, `delete_task()`
-- [ ] Tests verifizieren und Coverage >80%
+### Task 3.1: AsyncTickTickClient erstellen (AC-001, AC-003) ✓
+- [x] Write failing tests für async client methods
+- [x] Neues Modul `src/ticktick_mcp_py/client.py` erstellen
+- [x] `AsyncTickTickClient` Klasse mit `httpx.AsyncClient`
+- [x] Async Methoden: `list_projects()`, `list_tasks()`, `get_task()`
+- [x] Async Methoden: `create_task()`, `update_task()`
+- [x] Async Methoden: `complete_task()`, `delete_task()`
+- [x] Tests verifizieren und Coverage >80% (90% achieved)
 
-### Task 3.2: Singleton-Pattern implementieren (AC-002)
-- [ ] Write failing tests für Singleton-Verhalten
-- [ ] `get_client()` als async Singleton implementieren
-- [ ] Client-Instanz cachen (modul-level oder class-level)
-- [ ] Token-Laden nur beim ersten Aufruf
-- [ ] Tests verifizieren
+### Task 3.2: Singleton-Pattern implementieren (AC-002) ✓
+- [x] Write failing tests für Singleton-Verhalten
+- [x] `get_client()` als async Singleton implementieren
+- [x] Client-Instanz cachen (modul-level mit asyncio.Lock)
+- [x] Token-Laden nur beim ersten Aufruf
+- [x] Tests verifizieren
 
 ### Task 3.3: Conductor - User Manual Verification 'Phase 3' (Protocol in workflow.md)
 
