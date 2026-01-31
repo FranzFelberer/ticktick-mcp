@@ -79,7 +79,7 @@
 
 ---
 
-## Phase 3: V2 API Investigation [checkpoint: pending]
+## Phase 3: V2 API Investigation [checkpoint: a7d27ef] [INVESTIGATION COMPLETE]
 
 ### Task 3.1: Investigate V2 API authentication (AC-015) [COMPLETE]
 - [x] Research V2 API session-based authentication method
@@ -132,6 +132,11 @@
 **Decision:** NOT FEASIBLE with V1 API. Tag endpoints (`/api/v2/batch/tag`, etc.) require V2 session auth. **Alternative:** Users can manually manage tags in TickTick UI or store tag-like info in task content/description.
 
 ### Task 3.7: Conductor - User Manual Verification 'Phase 3' (Protocol in workflow.md)
+- [x] V2 API investigation complete
+- [x] All V2-dependent features evaluated and documented as NOT FEASIBLE
+- [x] Security risks documented (requires storing user passwords)
+- [x] Workarounds documented for each limitation
+- [ ] User confirmation pending
 
 ---
 

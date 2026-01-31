@@ -27,30 +27,30 @@ The current TickTick MCP server exposes only basic task management capabilities,
 
 ## Acceptance Criteria
 
-### Phase 1: Open API Features
-- [ ] **AC-001**: `create_task` accepts `reminders` parameter (list of trigger strings, e.g., `["TRIGGER:PT0S", "TRIGGER:P0DT1H0M0S"]`)
-- [ ] **AC-002**: `create_task` accepts `items` parameter for subtasks (list of `{title, status?, sortOrder?}`)
-- [ ] **AC-003**: `create_task` accepts `start_date` and `due_date` as separate parameters with optional time component (format: `YYYY-MM-DD` or `YYYY-MM-DDTHH:MM:SS`)
-- [ ] **AC-004**: `create_task` accepts `time_zone` parameter (e.g., "America/Los_Angeles")
-- [ ] **AC-005**: `create_task` accepts `all_day` boolean parameter
-- [ ] **AC-006**: `update_task` supports modifying reminders, subtasks, dates/times, timezone, and all-day flag
-- [ ] **AC-007**: New tool `get_task` retrieves a single task by project name/ID and task ID
-- [ ] **AC-008**: New tool `add_subtask` adds a subtask to an existing task
-- [ ] **AC-009**: New tool `complete_subtask` marks a subtask as complete
+### Phase 1: Open API Features [COMPLETE]
+- [x] **AC-001**: `create_task` accepts `reminders` parameter (list of trigger strings, e.g., `["TRIGGER:PT0S", "TRIGGER:P0DT1H0M0S"]`)
+- [x] **AC-002**: `create_task` accepts `items` parameter for subtasks (list of `{title, status?, sortOrder?}`)
+- [x] **AC-003**: `create_task` accepts `start_date` and `due_date` as separate parameters with optional time component (format: `YYYY-MM-DD` or `YYYY-MM-DDTHH:MM:SS`)
+- [x] **AC-004**: `create_task` accepts `time_zone` parameter (e.g., "America/Los_Angeles")
+- [x] **AC-005**: `create_task` accepts `all_day` boolean parameter
+- [x] **AC-006**: `update_task` supports modifying reminders, subtasks, dates/times, timezone, and all-day flag
+- [x] **AC-007**: New tool `get_task` retrieves a single task by project name/ID and task ID
+- [x] **AC-008**: New tool `add_subtask` adds a subtask to an existing task
+- [x] **AC-009**: New tool `complete_subtask` marks a subtask as complete
 
-### Phase 2: Developer Experience
-- [ ] **AC-010**: All task-related tools accept optional `task_id` parameter for direct lookup (bypassing title search)
-- [ ] **AC-011**: Task matching uses fuzzy/partial matching with configurable strictness
-- [ ] **AC-012**: `list_tasks` output includes reminders, subtasks count, and formatted times
-- [ ] **AC-013**: All API errors return informative messages with suggested actions
-- [ ] **AC-014**: API calls implement retry logic (max 3 attempts) for transient failures
+### Phase 2: Developer Experience [COMPLETE]
+- [x] **AC-010**: All task-related tools accept optional `task_id` parameter for direct lookup (bypassing title search)
+- [x] **AC-011**: Task matching uses fuzzy/partial matching with configurable strictness
+- [x] **AC-012**: `list_tasks` output includes reminders, subtasks count, and formatted times
+- [x] **AC-013**: All API errors return informative messages with suggested actions
+- [x] **AC-014**: API calls implement retry logic (max 3 attempts) for transient failures
 
 ### Phase 3: V2 API (Investigation)
-- [ ] **AC-015**: Document V2 API authentication method and stability assessment
-- [ ] **AC-016**: Document available V2 endpoints for tags, search, move, completed tasks
-- [ ] **AC-017**: If feasible, implement `search_tasks` tool using V2 API
-- [ ] **AC-018**: If feasible, implement `list_completed_tasks` tool using V2 API
-- [ ] **AC-019**: If feasible, implement tag-related tools using V2 API
+- [x] **AC-015**: Document V2 API authentication method and stability assessment ✓ (Session-based, HIGH risk)
+- [x] **AC-016**: Document available V2 endpoints for tags, search, move, completed tasks ✓ (See v2-api-investigation.md)
+- [~] **AC-017**: If feasible, implement `search_tasks` tool using V2 API → NOT FEASIBLE (V1 only, use fuzzy matching)
+- [~] **AC-018**: If feasible, implement `list_completed_tasks` tool using V2 API → NOT FEASIBLE (V1 only)
+- [~] **AC-019**: If feasible, implement tag-related tools using V2 API → NOT FEASIBLE (V1 only)
 
 ## Out of Scope
 
@@ -65,5 +65,7 @@ The current TickTick MCP server exposes only basic task management capabilities,
 
 - **Created**: 2026-01-31
 - **Approved**: 2026-01-31
-- **Implemented**: pending
-- **Verified**: pending
+- **Phase 1 Complete**: 2026-01-31 (checkpoint: ff85d04)
+- **Phase 2 Complete**: 2026-01-31 (checkpoint: d2c9c46)
+- **Phase 3 Complete**: 2026-01-31 (investigation only - V2 features NOT FEASIBLE)
+- **Verified**: Phase 1 ✓, Phase 2 ✓, Phase 3 ✓ (investigation verified)
