@@ -14,16 +14,16 @@ Der aktuelle Code verwendet synchrone HTTP-Calls (`requests`) innerhalb von asyn
 
 ## Acceptance Criteria
 
-- [ ] **AC-001**: Alle HTTP-Calls verwenden `httpx.AsyncClient` statt `requests`
-- [ ] **AC-002**: `TickTickClient` ist ein Singleton - wird einmal erstellt und wiederverwendet
-- [ ] **AC-003**: Neues Modul `client.py` enthält die `AsyncTickTickClient`-Klasse
-- [ ] **AC-004**: Neues Modul `utils.py` enthält Hilfsfunktionen (date formatting, Levenshtein, error formatting)
-- [ ] **AC-005**: Neues Modul `models.py` enthält Pydantic-Models für Task, Project, etc.
-- [ ] **AC-006**: `server.py` enthält nur noch MCP-Tool-Definitionen und verwendet die anderen Module
-- [ ] **AC-007**: Alle bestehenden Tests passen weiterhin (ggf. mit Anpassungen für async)
-- [ ] **AC-008**: Code-Coverage bleibt >80%
-- [ ] **AC-009**: `httpx` ist in `pyproject.toml` als Dependency hinzugefügt
-- [ ] **AC-010**: `tech-stack.md` ist aktualisiert (httpx statt requests, neue Modulstruktur)
+- [x] **AC-001**: Alle HTTP-Calls verwenden `httpx.AsyncClient` statt `requests`
+- [x] **AC-002**: `TickTickClient` ist ein Singleton - wird einmal erstellt und wiederverwendet
+- [x] **AC-003**: Neues Modul `client.py` enthält die `AsyncTickTickClient`-Klasse
+- [x] **AC-004**: Neues Modul `utils.py` enthält Hilfsfunktionen (date formatting, Levenshtein, error formatting)
+- [x] **AC-005**: Neues Modul `models.py` enthält Pydantic-Models für Task, Project, etc.
+- [x] **AC-006**: `server.py` enthält nur noch MCP-Tool-Definitionen und verwendet die anderen Module
+- [x] **AC-007**: Alle bestehenden Tests passen weiterhin (ggf. mit Anpassungen für async)
+- [x] **AC-008**: Code-Coverage bleibt >80% (88% achieved)
+- [x] **AC-009**: `httpx` ist in `pyproject.toml` als Dependency hinzugefügt
+- [x] **AC-010**: `tech-stack.md` ist aktualisiert (httpx statt requests, neue Modulstruktur)
 
 ## Out of Scope
 
@@ -36,5 +36,5 @@ Der aktuelle Code verwendet synchrone HTTP-Calls (`requests`) innerhalb von asyn
 
 - **Created**: 2026-01-31
 - **Approved**: 2026-01-31
-- **Implemented**: pending
-- **Verified**: pending
+- **Implemented**: 2026-01-31
+- **Verified**: 2026-01-31

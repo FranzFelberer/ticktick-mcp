@@ -15,13 +15,14 @@ This file tracks all major tracks for the project. Each track has its own detail
 
 ---
 
-## [~] Track: Async Performance
+## [x] Track: Async Performance ✓
 *Link: [./tracks/async-performance_20260131/](./tracks/async-performance_20260131/)*
 
-**Status:** New
+**Status:** Complete
 - Async HTTP mit httpx statt sync requests
 - Client Singleton-Pattern für bessere Performance
 - Code-Refactoring in separate Module (client.py, utils.py, models.py)
+- All 10 ACs implemented, 117 tests, 88% coverage
 
 ---
 
