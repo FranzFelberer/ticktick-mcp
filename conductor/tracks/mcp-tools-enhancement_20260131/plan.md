@@ -81,43 +81,55 @@
 
 ## Phase 3: V2 API Investigation [checkpoint: pending]
 
-### Task 3.1: Investigate V2 API authentication (AC-015)
-- [ ] Research V2 API session-based authentication method
-- [ ] Document authentication flow and token management
-- [ ] Assess stability and risk of using undocumented API
-- [ ] Create investigation report in conductor/tracks/mcp-tools-enhancement_20260131/v2-api-investigation.md
+### Task 3.1: Investigate V2 API authentication (AC-015) [COMPLETE]
+- [x] Research V2 API session-based authentication method
+- [x] Document authentication flow and token management
+- [x] Assess stability and risk of using undocumented API
+- [x] Create investigation report in conductor/tracks/mcp-tools-enhancement_20260131/v2-api-investigation.md
 
-### Task 3.2: Document V2 API endpoints (AC-016)
-- [ ] Investigate and document batch endpoint (`/api/v2/batch/check/0`) for Inbox ID retrieval
-- [ ] Investigate and document tags endpoints
-- [ ] Investigate and document search endpoint
-- [ ] Investigate and document move task endpoint
-- [ ] Investigate and document completed tasks endpoint
-- [ ] Update investigation report with findings
+**Findings:** V2 API uses username/password session auth (incompatible with OAuth2). Requires storing user passwords - HIGH security risk. Recommendation: Stay with V1 only.
 
-### Task 3.3: Implement Inbox project support if feasible (AC-016)
-- [ ] Evaluate feasibility based on V2 API investigation
-- [ ] If feasible: Get inbox ID via batch endpoint during initialization
-- [ ] If feasible: Support "Inbox" as valid project name mapping to inbox ID
-- [ ] If not feasible: Document limitation (Open API does not expose Inbox)
+### Task 3.2: Document V2 API endpoints (AC-016) [COMPLETE]
+- [x] Investigate and document batch endpoint (`/api/v2/batch/check/0`) for Inbox ID retrieval
+- [x] Investigate and document tags endpoints
+- [x] Investigate and document search endpoint
+- [x] Investigate and document move task endpoint
+- [x] Investigate and document completed tasks endpoint
+- [x] Update investigation report with findings
 
-### Task 3.4: Implement search_tasks if feasible (AC-017)
-- [ ] Evaluate feasibility based on investigation
-- [ ] If feasible: Write failing tests for search_tasks
-- [ ] If feasible: Implement search_tasks tool
-- [ ] If not feasible: Document limitations and alternatives
+**Documented in:** v2-api-investigation.md Appendix A
 
-### Task 3.5: Implement list_completed_tasks if feasible (AC-018)
-- [ ] Evaluate feasibility based on investigation
-- [ ] If feasible: Write failing tests for list_completed_tasks
-- [ ] If feasible: Implement list_completed_tasks tool
-- [ ] If not feasible: Document limitations and alternatives
+### Task 3.3: Implement Inbox project support if feasible (AC-016) [NOT FEASIBLE - V1]
+- [x] Evaluate feasibility based on V2 API investigation
+- [ ] ~~If feasible: Get inbox ID via batch endpoint during initialization~~
+- [ ] ~~If feasible: Support "Inbox" as valid project name mapping to inbox ID~~
+- [x] If not feasible: Document limitation (Open API does not expose Inbox)
 
-### Task 3.6: Implement tag tools if feasible (AC-019)
-- [ ] Evaluate feasibility based on investigation
-- [ ] If feasible: Write failing tests for tag tools (add_tag, list_tags, etc.)
-- [ ] If feasible: Implement tag management tools
-- [ ] If not feasible: Document limitations and alternatives
+**Decision:** NOT FEASIBLE with V1 API. Inbox ID is only available via V2 batch endpoint which requires username/password authentication (security risk). **Workaround:** Users should use named projects (e.g., "Privat") instead of Inbox.
+
+### Task 3.4: Implement search_tasks if feasible (AC-017) [NOT FEASIBLE - V1]
+- [x] Evaluate feasibility based on investigation
+- [ ] ~~If feasible: Write failing tests for search_tasks~~
+- [ ] ~~If feasible: Implement search_tasks tool~~
+- [x] If not feasible: Document limitations and alternatives
+
+**Decision:** NOT FEASIBLE with V1 API. V2 search requires session auth. **Alternative:** Use `list_tasks()` to get all tasks, then filter client-side by title using fuzzy matching (already implemented in Phase 2).
+
+### Task 3.5: Implement list_completed_tasks if feasible (AC-018) [NOT FEASIBLE - V1]
+- [x] Evaluate feasibility based on investigation
+- [ ] ~~If feasible: Write failing tests for list_completed_tasks~~
+- [ ] ~~If feasible: Implement list_completed_tasks tool~~
+- [x] If not feasible: Document limitations and alternatives
+
+**Decision:** NOT FEASIBLE with V1 API. Completed tasks endpoint (`/api/v2/project/all/completedInAll/`) requires V2 session auth. **Alternative:** Track task completion client-side or check `status=2` on tasks returned from `get_task()`.
+
+### Task 3.6: Implement tag tools if feasible (AC-019) [NOT FEASIBLE - V1]
+- [x] Evaluate feasibility based on investigation
+- [ ] ~~If feasible: Write failing tests for tag tools (add_tag, list_tags, etc.)~~
+- [ ] ~~If feasible: Implement tag management tools~~
+- [x] If not feasible: Document limitations and alternatives
+
+**Decision:** NOT FEASIBLE with V1 API. Tag endpoints (`/api/v2/batch/tag`, etc.) require V2 session auth. **Alternative:** Users can manually manage tags in TickTick UI or store tag-like info in task content/description.
 
 ### Task 3.7: Conductor - User Manual Verification 'Phase 3' (Protocol in workflow.md)
 
