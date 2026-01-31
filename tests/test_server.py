@@ -249,3 +249,168 @@ class TestCreateTaskSubtasks:
         assert "Task created" in result
         call_args = mock_client.create_task.call_args[0][0]
         assert call_args["items"] == items
+
+
+class TestCreateTaskDateTime:
+    """Test suite for create_task date/time handling (AC-003, AC-004, AC-005)."""
+
+    @pytest.fixture
+    def mock_client(self):
+        """Create a mock TickTick client."""
+        with mock.patch("ticktick_mcp_py.server.get_client") as mock_get_client:
+            client = mock.MagicMock()
+            mock_get_client.return_value = client
+
+            client.list_projects.return_value = [
+                {"id": "project123", "name": "Inbox"}
+            ]
+
+            client.create_task.return_value = {
+                "id": "task123",
+                "title": "Test Task",
+                "projectId": "project123"
+            }
+
+            yield client
+
+    @pytest.mark.asyncio
+    async def test_create_task_accepts_start_date_parameter(self, mock_client):
+        """AC-003: create_task accepts start_date parameter."""
+        from ticktick_mcp_py.server import create_task
+
+        result = await create_task(
+            title="Test Task",
+            project_name="Inbox",
+            start_date="2026-02-15"
+        )
+
+        assert "Task created" in result
+        call_args = mock_client.create_task.call_args[0][0]
+        assert "startDate" in call_args
+        assert "2026-02-15" in call_args["startDate"]
+
+    @pytest.mark.asyncio
+    async def test_create_task_accepts_due_date_parameter(self, mock_client):
+        """AC-003: create_task accepts due_date parameter separately from start_date."""
+        from ticktick_mcp_py.server import create_task
+
+        result = await create_task(
+            title="Test Task",
+            project_name="Inbox",
+            due_date="2026-02-20"
+        )
+
+        assert "Task created" in result
+        call_args = mock_client.create_task.call_args[0][0]
+        assert "dueDate" in call_args
+        assert "2026-02-20" in call_args["dueDate"]
+
+    @pytest.mark.asyncio
+    async def test_create_task_both_start_and_due_date(self, mock_client):
+        """AC-003: create_task handles both start_date and due_date."""
+        from ticktick_mcp_py.server import create_task
+
+        result = await create_task(
+            title="Test Task",
+            project_name="Inbox",
+            start_date="2026-02-15",
+            due_date="2026-02-20"
+        )
+
+        assert "Task created" in result
+        call_args = mock_client.create_task.call_args[0][0]
+        assert "startDate" in call_args
+        assert "dueDate" in call_args
+        assert "2026-02-15" in call_args["startDate"]
+        assert "2026-02-20" in call_args["dueDate"]
+
+    @pytest.mark.asyncio
+    async def test_create_task_date_with_time(self, mock_client):
+        """AC-003: create_task supports datetime format with time component."""
+        from ticktick_mcp_py.server import create_task
+
+        result = await create_task(
+            title="Test Task",
+            project_name="Inbox",
+            start_date="2026-02-15T14:30:00"
+        )
+
+        assert "Task created" in result
+        call_args = mock_client.create_task.call_args[0][0]
+        assert "startDate" in call_args
+        # Should include the time
+        assert "14:30:00" in call_args["startDate"] or "14:30" in call_args["startDate"]
+
+    @pytest.mark.asyncio
+    async def test_create_task_accepts_time_zone_parameter(self, mock_client):
+        """AC-004: create_task accepts time_zone parameter."""
+        from ticktick_mcp_py.server import create_task
+
+        result = await create_task(
+            title="Test Task",
+            project_name="Inbox",
+            start_date="2026-02-15",
+            time_zone="America/Los_Angeles"
+        )
+
+        assert "Task created" in result
+        call_args = mock_client.create_task.call_args[0][0]
+        assert "timeZone" in call_args
+        assert call_args["timeZone"] == "America/Los_Angeles"
+
+    @pytest.mark.asyncio
+    async def test_create_task_accepts_all_day_parameter(self, mock_client):
+        """AC-005: create_task accepts all_day boolean parameter."""
+        from ticktick_mcp_py.server import create_task
+
+        result = await create_task(
+            title="Test Task",
+            project_name="Inbox",
+            start_date="2026-02-15",
+            all_day=True
+        )
+
+        assert "Task created" in result
+        call_args = mock_client.create_task.call_args[0][0]
+        assert "isAllDay" in call_args
+        assert call_args["isAllDay"] is True
+
+    @pytest.mark.asyncio
+    async def test_create_task_all_day_false(self, mock_client):
+        """AC-005: create_task handles all_day=False."""
+        from ticktick_mcp_py.server import create_task
+
+        result = await create_task(
+            title="Test Task",
+            project_name="Inbox",
+            start_date="2026-02-15T14:30:00",
+            all_day=False
+        )
+
+        assert "Task created" in result
+        call_args = mock_client.create_task.call_args[0][0]
+        assert "isAllDay" in call_args
+        assert call_args["isAllDay"] is False
+
+    @pytest.mark.asyncio
+    async def test_create_task_full_datetime_parameters(self, mock_client):
+        """AC-003/004/005: create_task handles all datetime parameters together."""
+        from ticktick_mcp_py.server import create_task
+
+        result = await create_task(
+            title="Test Task",
+            project_name="Inbox",
+            start_date="2026-02-15T09:00:00",
+            due_date="2026-02-15T17:00:00",
+            time_zone="Europe/London",
+            all_day=False
+        )
+
+        assert "Task created" in result
+        call_args = mock_client.create_task.call_args[0][0]
+        assert "startDate" in call_args
+        assert "dueDate" in call_args
+        assert "timeZone" in call_args
+        assert "isAllDay" in call_args
+        assert call_args["timeZone"] == "Europe/London"
+        assert call_args["isAllDay"] is False

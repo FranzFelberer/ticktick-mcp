@@ -19,6 +19,26 @@ def format_date(date_str: Optional[str]) -> Optional[str]:
     except (ValueError, AttributeError):
         return None
 
+
+def format_date_for_api(date_str: str) -> str:
+    """Convert date string to TickTick API format.
+
+    Accepts:
+    - YYYY-MM-DD (date only, will add T00:00:00+0000)
+    - YYYY-MM-DDTHH:MM:SS (datetime, will add +0000)
+
+    Returns: ISO format string for TickTick API
+    """
+    if 'T' in date_str:
+        # Already has time component
+        if '+' not in date_str and '-' not in date_str[10:]:
+            # No timezone, add UTC
+            return f"{date_str}+0000"
+        return date_str
+    else:
+        # Date only, add midnight time
+        return f"{date_str}T00:00:00+0000"
+
 # Initialize FastMCP
 mcp = FastMCP("TickTick-Py")
 
@@ -123,7 +143,10 @@ async def create_task(
     project_name: str = "Inbox",
     content: Optional[str] = None,
     priority: int = 0,
+    start_date: Optional[str] = None,
     due_date: Optional[str] = None,
+    time_zone: Optional[str] = None,
+    all_day: Optional[bool] = None,
     repeat: Optional[str] = None,
     reminders: Optional[List[str]] = None,
     items: Optional[List[Dict[str, Any]]] = None
@@ -136,7 +159,10 @@ async def create_task(
         project_name: Name of the project (default: Inbox)
         content: Description of the task
         priority: Priority level (0: None, 1: Low, 3: Medium, 5: High)
-        due_date: Due date in format YYYY-MM-DD
+        start_date: Start date/time (YYYY-MM-DD or YYYY-MM-DDTHH:MM:SS)
+        due_date: Due date/time (YYYY-MM-DD or YYYY-MM-DDTHH:MM:SS)
+        time_zone: Timezone (e.g., 'America/Los_Angeles', 'Europe/London')
+        all_day: Whether this is an all-day task (True/False)
         repeat: Recurrence rule (e.g., 'RRULE:FREQ=MONTHLY;INTERVAL=3' for every 3 months)
         reminders: List of reminder triggers (e.g., ['TRIGGER:PT0S', 'TRIGGER:P0DT1H0M0S'])
         items: List of subtasks (e.g., [{'title': 'Subtask 1'}, {'title': 'Subtask 2', 'status': 0}])
@@ -163,9 +189,17 @@ async def create_task(
     if priority:
         task_data["priority"] = priority
 
+    if start_date:
+        task_data["startDate"] = format_date_for_api(start_date)
+
     if due_date:
-        # Convert YYYY-MM-DD to ISO timestamp
-        task_data["startDate"] = f"{due_date}T00:00:00+0000"
+        task_data["dueDate"] = format_date_for_api(due_date)
+
+    if time_zone:
+        task_data["timeZone"] = time_zone
+
+    if all_day is not None:
+        task_data["isAllDay"] = all_day
 
     if repeat:
         task_data["repeatFlag"] = repeat
