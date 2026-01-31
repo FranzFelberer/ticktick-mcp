@@ -66,11 +66,11 @@
 - [x] Verify tests pass and coverage >80%
 
 ### Task 2.4: Implement better error handling (AC-013, AC-014)
-- [ ] Write failing tests for error scenarios and retry logic
-- [ ] Create custom exception classes with informative messages
-- [ ] Implement retry decorator for API calls (max 3 attempts, exponential backoff)
-- [ ] Add suggested actions to error messages
-- [ ] Verify tests pass and coverage >80%
+- [x] Write failing tests for error scenarios and retry logic
+- [x] Create format_api_error function with informative messages
+- [x] Implement call_with_retry helper function (max 3 attempts, exponential backoff)
+- [x] Add suggested actions to error messages
+- [x] Verify tests pass and coverage >80%
 
 ### Task 2.5: Conductor - User Manual Verification 'Phase 2' (Protocol in workflow.md)
 
