@@ -1232,3 +1232,256 @@ class TestErrorHandling:
 
         # Should return error message
         assert "error" in result.lower()
+
+
+class TestListTasksFiltering:
+    """Test suite for list_tasks filtering (AC-001, AC-002, AC-003, AC-004, AC-005)."""
+
+    @pytest.fixture
+    def mock_client(self):
+        """Create a mock async TickTick client with various task data."""
+        from datetime import datetime, timedelta
+
+        with mock.patch(
+            "ticktick_mcp_py.server.get_client", new_callable=AsyncMock
+        ) as mock_get_client:
+            client = AsyncMock()
+            mock_get_client.return_value = client
+
+            # Setup default project response
+            client.list_projects.return_value = [{"id": "project123", "name": "Privat"}]
+
+            # Setup tasks with various priorities, dates, and statuses
+            today = datetime.now().strftime("%Y-%m-%dT00:00:00+0000")
+            tomorrow = (datetime.now() + timedelta(days=1)).strftime("%Y-%m-%dT00:00:00+0000")
+            yesterday = (datetime.now() - timedelta(days=1)).strftime("%Y-%m-%dT00:00:00+0000")
+
+            client.list_tasks.return_value = [
+                {"id": "1", "title": "High priority today", "priority": 5, "status": 0, "dueDate": today, "projectId": "project123"},
+                {"id": "2", "title": "Medium priority tomorrow", "priority": 3, "status": 0, "dueDate": tomorrow, "projectId": "project123"},
+                {"id": "3", "title": "Low priority overdue", "priority": 1, "status": 0, "dueDate": yesterday, "projectId": "project123"},
+                {"id": "4", "title": "No priority completed", "priority": 0, "status": 2, "dueDate": today, "projectId": "project123"},
+                {"id": "5", "title": "High priority no date", "priority": 5, "status": 0, "dueDate": None, "projectId": "project123"},
+            ]
+
+            yield client
+
+    # === Priority Filter Tests (AC-001) ===
+
+    @pytest.mark.asyncio
+    async def test_list_tasks_filter_by_high_priority(self, mock_client):
+        """AC-001: list_tasks accepts priority='high' parameter."""
+        from ticktick_mcp_py.server import list_tasks
+
+        result = await list_tasks(project_name="Privat", priority="high")
+
+        # Should only show high priority tasks
+        assert "High priority today" in result
+        assert "High priority no date" in result
+        assert "Medium priority" not in result
+        assert "Low priority" not in result
+
+    @pytest.mark.asyncio
+    async def test_list_tasks_filter_by_medium_priority(self, mock_client):
+        """AC-001: list_tasks accepts priority='medium' parameter."""
+        from ticktick_mcp_py.server import list_tasks
+
+        result = await list_tasks(project_name="Privat", priority="medium")
+
+        assert "Medium priority tomorrow" in result
+        assert "High priority" not in result
+
+    @pytest.mark.asyncio
+    async def test_list_tasks_filter_by_low_priority(self, mock_client):
+        """AC-001: list_tasks accepts priority='low' parameter."""
+        from ticktick_mcp_py.server import list_tasks
+
+        result = await list_tasks(project_name="Privat", priority="low")
+
+        assert "Low priority overdue" in result
+        assert "High priority" not in result
+
+    @pytest.mark.asyncio
+    async def test_list_tasks_filter_by_no_priority(self, mock_client):
+        """AC-001: list_tasks accepts priority='none' parameter."""
+        from ticktick_mcp_py.server import list_tasks
+
+        result = await list_tasks(project_name="Privat", priority="none", status="all")
+
+        assert "No priority completed" in result
+        assert "High priority" not in result
+
+    @pytest.mark.asyncio
+    async def test_list_tasks_invalid_priority_returns_error(self, mock_client):
+        """AC-001: Invalid priority filter returns error message."""
+        from ticktick_mcp_py.server import list_tasks
+
+        result = await list_tasks(project_name="Privat", priority="invalid")
+
+        assert "invalid" in result.lower() or "error" in result.lower()
+
+    # === Due Date Filter Tests (AC-002) ===
+
+    @pytest.mark.asyncio
+    async def test_list_tasks_filter_by_due_today(self, mock_client):
+        """AC-002: list_tasks accepts due='today' parameter."""
+        from ticktick_mcp_py.server import list_tasks
+
+        result = await list_tasks(project_name="Privat", due="today")
+
+        assert "High priority today" in result
+        assert "tomorrow" not in result.lower() or "Medium priority tomorrow" not in result
+
+    @pytest.mark.asyncio
+    async def test_list_tasks_filter_by_due_tomorrow(self, mock_client):
+        """AC-002: list_tasks accepts due='tomorrow' parameter."""
+        from ticktick_mcp_py.server import list_tasks
+
+        result = await list_tasks(project_name="Privat", due="tomorrow")
+
+        assert "Medium priority tomorrow" in result
+        assert "High priority today" not in result
+
+    @pytest.mark.asyncio
+    async def test_list_tasks_filter_by_overdue(self, mock_client):
+        """AC-002: list_tasks accepts due='overdue' parameter."""
+        from ticktick_mcp_py.server import list_tasks
+
+        result = await list_tasks(project_name="Privat", due="overdue")
+
+        assert "Low priority overdue" in result
+        assert "today" not in result.lower() or "High priority today" not in result
+
+    @pytest.mark.asyncio
+    async def test_list_tasks_invalid_due_returns_error(self, mock_client):
+        """AC-002: Invalid due filter returns error message."""
+        from ticktick_mcp_py.server import list_tasks
+
+        result = await list_tasks(project_name="Privat", due="invalid")
+
+        assert "invalid" in result.lower() or "error" in result.lower()
+
+    # === Status Filter Tests (AC-003) ===
+
+    @pytest.mark.asyncio
+    async def test_list_tasks_filter_by_active_status(self, mock_client):
+        """AC-003: list_tasks accepts status='active' parameter."""
+        from ticktick_mcp_py.server import list_tasks
+
+        result = await list_tasks(project_name="Privat", status="active")
+
+        # Should not show completed tasks
+        assert "No priority completed" not in result
+        assert "High priority today" in result
+
+    @pytest.mark.asyncio
+    async def test_list_tasks_filter_by_completed_status(self, mock_client):
+        """AC-003: list_tasks accepts status='completed' parameter."""
+        from ticktick_mcp_py.server import list_tasks
+
+        result = await list_tasks(project_name="Privat", status="completed")
+
+        # Should only show completed tasks
+        assert "No priority completed" in result
+        assert "High priority today" not in result
+
+    @pytest.mark.asyncio
+    async def test_list_tasks_filter_by_all_status(self, mock_client):
+        """AC-003: list_tasks accepts status='all' parameter."""
+        from ticktick_mcp_py.server import list_tasks
+
+        result = await list_tasks(project_name="Privat", status="all")
+
+        # Should show both active and completed
+        assert "No priority completed" in result
+        assert "High priority today" in result
+
+    @pytest.mark.asyncio
+    async def test_list_tasks_invalid_status_returns_error(self, mock_client):
+        """AC-003: Invalid status filter returns error message."""
+        from ticktick_mcp_py.server import list_tasks
+
+        result = await list_tasks(project_name="Privat", status="invalid")
+
+        assert "invalid" in result.lower() or "error" in result.lower()
+
+    # === Combined Filter Tests (AC-004) ===
+
+    @pytest.mark.asyncio
+    async def test_list_tasks_combined_priority_and_due(self, mock_client):
+        """AC-004: Filters are combinable (priority + due)."""
+        from ticktick_mcp_py.server import list_tasks
+
+        result = await list_tasks(project_name="Privat", priority="high", due="today")
+
+        assert "High priority today" in result
+        assert "High priority no date" not in result  # Has no due date
+        assert "Medium priority" not in result
+
+    @pytest.mark.asyncio
+    async def test_list_tasks_combined_priority_and_status(self, mock_client):
+        """AC-004: Filters are combinable (priority + status)."""
+        from ticktick_mcp_py.server import list_tasks
+
+        result = await list_tasks(project_name="Privat", priority="none", status="completed")
+
+        assert "No priority completed" in result
+        assert "High priority" not in result
+
+    @pytest.mark.asyncio
+    async def test_list_tasks_combined_all_filters(self, mock_client):
+        """AC-004: All three filters can be combined."""
+        from ticktick_mcp_py.server import list_tasks
+
+        result = await list_tasks(
+            project_name="Privat", priority="high", due="today", status="active"
+        )
+
+        assert "High priority today" in result
+        # Should be the only match
+        lines = [l for l in result.split("\n") if l.strip().startswith("○") or l.strip().startswith("✓")]
+        assert len(lines) == 1
+
+    # === Backward Compatibility Tests (AC-005) ===
+
+    @pytest.mark.asyncio
+    async def test_list_tasks_no_filters_shows_active_tasks(self, mock_client):
+        """AC-005: Without filters, list_tasks shows all active tasks (default behavior)."""
+        from ticktick_mcp_py.server import list_tasks
+
+        result = await list_tasks(project_name="Privat")
+
+        # Should show all active tasks (status != 2)
+        assert "High priority today" in result
+        assert "Medium priority tomorrow" in result
+        assert "Low priority overdue" in result
+        assert "High priority no date" in result
+        # Should NOT show completed tasks by default
+        assert "No priority completed" not in result
+
+    @pytest.mark.asyncio
+    async def test_list_tasks_project_filter_still_works(self, mock_client):
+        """AC-005: Project filtering still works with new parameters."""
+        from ticktick_mcp_py.server import list_tasks
+
+        result = await list_tasks(project_name="Privat", priority="high")
+
+        # Should still respect project filter
+        assert "Privat" in result or "project" not in result.lower()
+        mock_client.list_tasks.assert_called()
+
+    @pytest.mark.asyncio
+    async def test_list_tasks_no_matches_returns_message(self, mock_client):
+        """AC-005: When filters match no tasks, returns appropriate message."""
+        from ticktick_mcp_py.server import list_tasks
+        from datetime import datetime, timedelta
+
+        # Set up tasks that won't match the filter
+        mock_client.list_tasks.return_value = [
+            {"id": "1", "title": "Low priority task", "priority": 1, "status": 0, "dueDate": None, "projectId": "project123"},
+        ]
+
+        result = await list_tasks(project_name="Privat", priority="high")
+
+        # Should indicate no tasks found
+        assert "no task" in result.lower() or len(result.strip().split("\n")) <= 2

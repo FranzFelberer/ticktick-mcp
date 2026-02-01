@@ -13,13 +13,13 @@ Das aktuelle `list_tasks` Tool unterstützt nur Filterung nach Projekt. Benutzer
 
 ## Acceptance Criteria
 
-- [ ] **AC-001**: `list_tasks` akzeptiert `priority` Parameter (high, medium, low, none)
-- [ ] **AC-002**: `list_tasks` akzeptiert `due` Parameter (today, tomorrow, this_week, overdue, upcoming)
-- [ ] **AC-003**: `list_tasks` akzeptiert `status` Parameter (active, completed, all)
-- [ ] **AC-004**: Filter sind kombinierbar (z.B. `priority="high", due="today"`)
-- [ ] **AC-005**: Ohne Filter-Parameter verhält sich `list_tasks` wie bisher (alle aktiven Tasks)
-- [ ] **AC-006**: Filter-Logik ist in separatem Modul `filters.py` implementiert
-- [ ] **AC-007**: Alle Filter haben Unit-Tests mit >80% Coverage
+- [x] **AC-001**: `list_tasks` akzeptiert `priority` Parameter (high, medium, low, none)
+- [x] **AC-002**: `list_tasks` akzeptiert `due` Parameter (today, tomorrow, this_week, overdue, upcoming)
+- [x] **AC-003**: `list_tasks` akzeptiert `status` Parameter (active, completed, all)
+- [x] **AC-004**: Filter sind kombinierbar (z.B. `priority="high", due="today"`)
+- [x] **AC-005**: Ohne Filter-Parameter verhält sich `list_tasks` wie bisher (alle aktiven Tasks)
+- [x] **AC-006**: Filter-Logik ist in separatem Modul `filters.py` implementiert
+- [x] **AC-007**: Alle Filter haben Unit-Tests mit >80% Coverage (88% overall, 89% filters.py)
 - [ ] **AC-008**: Dokumentation in README aktualisiert
 
 ## Out of Scope

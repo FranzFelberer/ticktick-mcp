@@ -15,6 +15,7 @@ from ticktick_mcp_py.utils import (
     find_task_by_title,
     MatchMode,
 )
+from ticktick_mcp_py.filters import apply_filters
 
 # Initialize FastMCP
 mcp = FastMCP("TickTick-Py")
@@ -111,12 +112,20 @@ async def list_projects() -> str:
 
 
 @mcp.tool()
-async def list_tasks(project_name: Optional[str] = None) -> str:
+async def list_tasks(
+    project_name: Optional[str] = None,
+    priority: Optional[str] = None,
+    due: Optional[str] = None,
+    status: Optional[str] = None,
+) -> str:
     """
     Lists all tasks, optionally filtered by project name.
 
     Args:
         project_name: Optional name of project to filter tasks by. If not provided, returns all tasks.
+        priority: Filter by priority level (high, medium, low, none)
+        due: Filter by due date (today, tomorrow, this_week, overdue, upcoming)
+        status: Filter by status (active, completed, all). Default: active
     """
     try:
         client = await get_client()
@@ -143,6 +152,23 @@ async def list_tasks(project_name: Optional[str] = None) -> str:
                 return f"No tasks found in project '{project_name}'"
             else:
                 return "No tasks found"
+
+        # Apply filters (AC-001, AC-002, AC-003, AC-004, AC-005)
+        try:
+            tasks = apply_filters(tasks, priority=priority, due=due, status=status)
+        except ValueError as e:
+            return f"Filter error: {e}"
+
+        if not tasks:
+            filter_desc = []
+            if priority:
+                filter_desc.append(f"priority={priority}")
+            if due:
+                filter_desc.append(f"due={due}")
+            if status:
+                filter_desc.append(f"status={status}")
+            filter_str = ", ".join(filter_desc) if filter_desc else "default"
+            return f"No tasks found matching filters ({filter_str})"
 
         # Format output
         result = []

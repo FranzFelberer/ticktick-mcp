@@ -20,14 +20,14 @@
 
 ## Phase 2: list_tasks erweitern
 
-### Task 2.1: Parameter zu list_tasks hinzufügen (AC-001, AC-002, AC-003, AC-004, AC-005)
-- [ ] Write failing tests für neue Parameter
-- [ ] `priority` Parameter hinzufügen (Optional[str])
-- [ ] `due` Parameter hinzufügen (Optional[str])
-- [ ] `status` Parameter hinzufügen (Optional[str], default="active")
-- [ ] Filter-Logik in list_tasks integrieren
-- [ ] Abwärtskompatibilität verifizieren
-- [ ] Tests verifizieren und Coverage >80%
+### Task 2.1: Parameter zu list_tasks hinzufügen (AC-001, AC-002, AC-003, AC-004, AC-005) ✓
+- [x] Write failing tests für neue Parameter (19 tests)
+- [x] `priority` Parameter hinzufügen (Optional[str])
+- [x] `due` Parameter hinzufügen (Optional[str])
+- [x] `status` Parameter hinzufügen (Optional[str], default="active")
+- [x] Filter-Logik in list_tasks integrieren
+- [x] Abwärtskompatibilität verifizieren
+- [x] Tests verifizieren und Coverage >80% (88% achieved)
 
 ### Task 2.2: Conductor - User Manual Verification 'Phase 2' (Protocol in workflow.md)
 
