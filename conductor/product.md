@@ -35,6 +35,12 @@ Managing tasks effectively requires constant context-switching between AI assist
 - Update existing tasks
 - Mark tasks as complete
 - Delete tasks
+- Advanced task filtering by priority, due date, and status
+- GTD (Getting Things Done) workflow tools:
+  - Engaged tasks (urgent/immediate attention needed)
+  - Next tasks (for next work session)
+  - Weekly review overview
+  - Someday/maybe list
 - OAuth2 authentication with TickTick API
 - Docker deployment for self-hosting on personal cloud infrastructure
 

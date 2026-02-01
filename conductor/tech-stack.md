@@ -67,13 +67,17 @@ ticktick/
 │       ├── client.py       # AsyncTickTickClient (Singleton)
 │       ├── models.py       # Pydantic models (Task, Project, Subtask)
 │       ├── utils.py        # Utility functions (dates, matching, errors)
+│       ├── filters.py      # Task filtering (priority, due, status)
+│       ├── gtd.py          # GTD classification functions
 │       ├── config.py       # Configuration management
 │       └── health.py       # Health check HTTP server
 ├── tests/                  # Test suite
 │   ├── test_server.py      # MCP tool tests
 │   ├── test_client.py      # Client tests
 │   ├── test_models.py      # Model tests
-│   └── test_utils.py       # Utility tests
+│   ├── test_utils.py       # Utility tests
+│   ├── test_filters.py     # Filter tests
+│   └── test_gtd.py         # GTD tests
 ├── conductor/              # Conductor workflow files
 ├── pyproject.toml          # Project configuration
 ├── .env                    # Environment variables (not in git)
@@ -90,6 +94,8 @@ ticktick/
 | `client.py` | Async HTTP client (Singleton), API calls |
 | `models.py` | Pydantic models for type safety |
 | `utils.py` | Date formatting, fuzzy matching, error handling |
+| `filters.py` | Task filtering by priority, due date, status |
+| `gtd.py` | GTD classification (engaged, next, someday, weekly review) |
 | `config.py` | Environment variables, credentials |
 | `health.py` | Health check endpoint |
 
