@@ -3,14 +3,16 @@
 This module provides:
 - AsyncTickTickClient: Async HTTP client using httpx
 - get_client(): Singleton factory for client instances
+- V2 API support for enhanced features (completed tasks, inbox, tags, search)
 """
 
 import asyncio
+import secrets
 from typing import Optional, Dict, Any, List
 import httpx
 from ticktick.oauth2 import OAuth2
 
-from ticktick_mcp_py.config import get_credentials, get_token_cache_path
+from ticktick_mcp_py.config import get_credentials, get_token_cache_path, get_v2_credentials
 
 # Retry configuration
 MAX_RETRIES = 3
@@ -33,9 +35,12 @@ class AsyncTickTickClient:
 
     Uses httpx.AsyncClient for non-blocking HTTP requests.
     Implements retry logic for transient failures.
+    Supports V2 API for enhanced features (completed tasks, inbox, tags, search).
     """
 
     BASE_URL = "https://api.ticktick.com/open/v1"
+    V2_BASE_URL = "https://api.ticktick.com/api/v2"
+    V2_USER_AGENT = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:123.0) Gecko/20100101 Firefox/123.0"
 
     def __init__(self, access_token: str):
         """Initialize client with OAuth access token.
@@ -52,6 +57,10 @@ class AsyncTickTickClient:
         }
         self._http_client: Optional[httpx.AsyncClient] = None
         self._client: Optional[httpx.AsyncClient] = None  # Alias for test compatibility
+
+        # V2 API session state (AC-002)
+        self._v2_token: Optional[str] = None
+        self._v2_client: Optional[httpx.AsyncClient] = None
 
     async def _get_http_client(self) -> httpx.AsyncClient:
         """Get or create the httpx AsyncClient."""
@@ -211,6 +220,132 @@ class AsyncTickTickClient:
             await self._http_client.aclose()
             self._http_client = None
             self._client = None
+        if self._v2_client:
+            await self._v2_client.aclose()
+            self._v2_client = None
+
+    # ========== V2 API Methods (AC-002) ==========
+
+    def _generate_device_header(self) -> str:
+        """Generate x-device header for V2 API requests.
+
+        Returns:
+            JSON string with device information for V2 API authentication.
+        """
+        device_id = "66e7" + secrets.token_hex(10)
+        return (
+            f'{{"platform":"web","os":"macOS 10.15.7","device":"Safari 605.1.15",'
+            f'"name":"","version":6060,"id":"{device_id}",'
+            f'"channel":"website","campaign":"","websocket":""}}'
+        )
+
+    def has_v2_session(self) -> bool:
+        """Check if V2 API session is active (AC-002).
+
+        Returns:
+            True if V2 session token exists.
+        """
+        return self._v2_token is not None
+
+    async def _v2_login(self, username: str, password: str) -> Optional[str]:
+        """Login to V2 API and get session token (AC-002).
+
+        Args:
+            username: TickTick username (email)
+            password: TickTick password
+
+        Returns:
+            Session token if successful, None otherwise.
+        """
+        if self._v2_token:
+            return self._v2_token
+
+        headers = {
+            "User-Agent": self.V2_USER_AGENT,
+            "x-device": self._generate_device_header(),
+            "Content-Type": "application/json",
+        }
+
+        async with httpx.AsyncClient() as client:
+            response = await client.post(
+                f"{self.V2_BASE_URL}/user/signon?wc=true&remember=true",
+                json={"username": username, "password": password},
+                headers=headers,
+            )
+
+            if response.status_code != 200:
+                return None
+
+            data = response.json()
+            token = data.get("token")
+
+            if token:
+                self._v2_token = token
+                # Create persistent V2 client with session cookie
+                self._v2_client = httpx.AsyncClient(
+                    base_url=self.V2_BASE_URL,
+                    headers={
+                        "User-Agent": self.V2_USER_AGENT,
+                        "x-device": self._generate_device_header(),
+                        "Content-Type": "application/json",
+                    },
+                    cookies={"t": token},
+                    timeout=30.0,
+                )
+
+            return token
+
+    async def _ensure_v2_session(self) -> bool:
+        """Ensure V2 API session is active, logging in if needed (AC-002).
+
+        Returns:
+            True if V2 session is available, False otherwise.
+        """
+        if self._v2_token:
+            return True
+
+        credentials = get_v2_credentials()
+        if not credentials:
+            return False
+
+        username, password = credentials
+        token = await self._v2_login(username, password)
+        return token is not None
+
+    async def _v2_request(
+        self,
+        method: str,
+        path: str,
+        json: Optional[Dict[str, Any]] = None,
+        params: Optional[Dict[str, Any]] = None,
+    ) -> Any:
+        """Make a V2 API request (AC-002).
+
+        Args:
+            method: HTTP method (GET, POST, DELETE)
+            path: API path (without /api/v2 prefix)
+            json: Optional JSON body
+            params: Optional query parameters
+
+        Returns:
+            Parsed JSON response or None if V2 not available.
+        """
+        if not await self._ensure_v2_session():
+            return None
+
+        if self._v2_client is None:
+            return None
+
+        response = await self._v2_client.request(
+            method, path, json=json, params=params
+        )
+
+        if response.status_code != 200:
+            return None
+
+        if response.text:
+            return response.json()
+        return {}
 
 
 async def get_client() -> AsyncTickTickClient:

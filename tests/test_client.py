@@ -1,5 +1,6 @@
 """Tests for the async client module (AC-001, AC-002, AC-003)."""
 
+import os
 import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
 import httpx
@@ -286,3 +287,114 @@ class TestClientRetry:
 
             with pytest.raises(httpx.HTTPStatusError):
                 await client._request("GET", "/test")
+
+
+class TestV2ApiLogin:
+    """Tests for V2 API session login (AC-002)."""
+
+    @pytest.mark.asyncio
+    async def test_v2_login_makes_post_request(self):
+        """AC-002: V2 login POSTs to signon endpoint with credentials."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        mock_response = MagicMock()
+        mock_response.status_code = 200
+        mock_response.json.return_value = {"token": "v2_session_token"}
+
+        with patch("httpx.AsyncClient.post", new_callable=AsyncMock) as mock_post:
+            mock_post.return_value = mock_response
+
+            client = AsyncTickTickClient(access_token="test_token")
+            token = await client._v2_login("test@example.com", "password123")
+
+            assert token == "v2_session_token"
+            mock_post.assert_called_once()
+            call_args = mock_post.call_args
+            assert "user/signon" in call_args[0][0]
+            assert call_args[1]["json"]["username"] == "test@example.com"
+            assert call_args[1]["json"]["password"] == "password123"
+
+    @pytest.mark.asyncio
+    async def test_v2_login_caches_session(self):
+        """AC-002: V2 session is cached after first login."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        mock_response = MagicMock()
+        mock_response.status_code = 200
+        mock_response.json.return_value = {"token": "v2_session_token"}
+
+        with patch("httpx.AsyncClient.post", new_callable=AsyncMock) as mock_post:
+            mock_post.return_value = mock_response
+
+            client = AsyncTickTickClient(access_token="test_token")
+
+            # First call - should make HTTP request
+            await client._v2_login("test@example.com", "password123")
+            assert mock_post.call_count == 1
+
+            # Second call - should use cached session
+            await client._ensure_v2_session()
+            # Should not make another login request
+            assert mock_post.call_count == 1
+
+    @pytest.mark.asyncio
+    async def test_v2_login_sets_x_device_header(self):
+        """AC-002: V2 login sets x-device header."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        mock_response = MagicMock()
+        mock_response.status_code = 200
+        mock_response.json.return_value = {"token": "v2_session_token"}
+
+        with patch("httpx.AsyncClient.post", new_callable=AsyncMock) as mock_post:
+            mock_post.return_value = mock_response
+
+            client = AsyncTickTickClient(access_token="test_token")
+            await client._v2_login("test@example.com", "password123")
+
+            call_args = mock_post.call_args
+            headers = call_args[1].get("headers", {})
+            assert "x-device" in headers
+            assert "platform" in headers["x-device"]
+
+    @pytest.mark.asyncio
+    async def test_v2_login_returns_none_on_failure(self):
+        """AC-002: V2 login returns None on authentication failure."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        mock_response = MagicMock()
+        mock_response.status_code = 401
+        mock_response.text = "Unauthorized"
+
+        with patch("httpx.AsyncClient.post", new_callable=AsyncMock) as mock_post:
+            mock_post.return_value = mock_response
+
+            client = AsyncTickTickClient(access_token="test_token")
+            token = await client._v2_login("wrong@example.com", "wrongpassword")
+
+            assert token is None
+
+    @pytest.mark.asyncio
+    async def test_has_v2_session_false_initially(self):
+        """AC-002: has_v2_session returns False before login."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        client = AsyncTickTickClient(access_token="test_token")
+        assert client.has_v2_session() is False
+
+    @pytest.mark.asyncio
+    async def test_has_v2_session_true_after_login(self):
+        """AC-002: has_v2_session returns True after successful login."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        mock_response = MagicMock()
+        mock_response.status_code = 200
+        mock_response.json.return_value = {"token": "v2_session_token"}
+
+        with patch("httpx.AsyncClient.post", new_callable=AsyncMock) as mock_post:
+            mock_post.return_value = mock_response
+
+            client = AsyncTickTickClient(access_token="test_token")
+            await client._v2_login("test@example.com", "password123")
+
+            assert client.has_v2_session() is True
