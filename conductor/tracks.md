@@ -24,14 +24,3 @@ This file tracks all major tracks for the project. Each track has its own detail
 - Code-Refactoring in separate Module (client.py, utils.py, models.py)
 - All 10 ACs implemented, 117 tests, 88% coverage
 
----
-
-## [x] Track: GTD Tools ✓
-*Link: [./tracks/gtd-tools_20260131/](./tracks/gtd-tools_20260131/)*
-
-**Status:** Complete
-- `gtd_get_engaged_tasks()` - Urgent tasks (high priority / due today / overdue)
-- `gtd_get_next_tasks()` - Next tasks (medium priority / due tomorrow)
-- `gtd_get_weekly_review()` - Weekly review grouped by urgency
-- `gtd_get_someday_tasks()` - Tasks without dates
-- All 8 ACs implemented, 234 tests, 88% coverage
