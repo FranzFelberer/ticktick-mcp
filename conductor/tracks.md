@@ -26,14 +26,15 @@ This file tracks all major tracks for the project. Each track has its own detail
 
 ---
 
-## [~] Track: Advanced Filtering
+## [x] Track: Advanced Filtering ✓
 *Link: [./tracks/advanced-filtering_20260131/](./tracks/advanced-filtering_20260131/)*
 
-**Status:** In Progress
+**Status:** Complete
 - Filter nach Priorität (high, medium, low, none)
-- Filter nach Datum (today, tomorrow, this_week, overdue)
-- Filter nach Status (active, completed)
+- Filter nach Datum (today, tomorrow, this_week, overdue, upcoming)
+- Filter nach Status (active, completed, all)
 - Kombinierbare Filter-Parameter
+- All 8 ACs implemented, 172 tests, 88% coverage
 
 ---
 

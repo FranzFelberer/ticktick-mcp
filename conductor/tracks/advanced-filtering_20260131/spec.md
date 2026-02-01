@@ -20,7 +20,7 @@ Das aktuelle `list_tasks` Tool unterstützt nur Filterung nach Projekt. Benutzer
 - [x] **AC-005**: Ohne Filter-Parameter verhält sich `list_tasks` wie bisher (alle aktiven Tasks)
 - [x] **AC-006**: Filter-Logik ist in separatem Modul `filters.py` implementiert
 - [x] **AC-007**: Alle Filter haben Unit-Tests mit >80% Coverage (88% overall, 89% filters.py)
-- [ ] **AC-008**: Dokumentation in README aktualisiert
+- [x] **AC-008**: Dokumentation in README aktualisiert
 
 ## Out of Scope
 
@@ -33,5 +33,5 @@ Das aktuelle `list_tasks` Tool unterstützt nur Filterung nach Projekt. Benutzer
 
 - **Created**: 2026-01-31
 - **Approved**: 2026-01-31
-- **Implemented**: pending
-- **Verified**: pending
+- **Implemented**: 2026-02-01
+- **Verified**: 2026-02-01
