@@ -398,3 +398,62 @@ class TestV2ApiLogin:
             await client._v2_login("test@example.com", "password123")
 
             assert client.has_v2_session() is True
+
+
+class TestV2GracefulDegradation:
+    """Tests for V2 API graceful degradation (AC-003)."""
+
+    @pytest.mark.asyncio
+    async def test_ensure_v2_session_returns_false_without_credentials(self):
+        """AC-003: _ensure_v2_session returns False when V2 credentials not set."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        with patch.dict(os.environ, {}, clear=True):
+            client = AsyncTickTickClient(access_token="test_token")
+            result = await client._ensure_v2_session()
+            assert result is False
+
+    @pytest.mark.asyncio
+    async def test_v2_request_returns_none_without_credentials(self):
+        """AC-003: _v2_request returns None when V2 credentials not set."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        with patch.dict(os.environ, {}, clear=True):
+            client = AsyncTickTickClient(access_token="test_token")
+            result = await client._v2_request("GET", "/test/endpoint")
+            assert result is None
+
+    @pytest.mark.asyncio
+    async def test_v2_not_configured_message(self):
+        """AC-003: v2_not_configured_message returns helpful message."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        client = AsyncTickTickClient(access_token="test_token")
+        message = client.v2_not_configured_message("completed tasks")
+
+        assert "V2 API not configured" in message
+        assert "TICKTICK_USERNAME" in message
+        assert "TICKTICK_PASSWORD" in message
+        assert "completed tasks" in message
+
+    @pytest.mark.asyncio
+    async def test_ensure_v2_session_returns_true_with_credentials(self):
+        """AC-003: _ensure_v2_session returns True when credentials are set and login succeeds."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        test_env = {
+            "TICKTICK_USERNAME": "test@example.com",
+            "TICKTICK_PASSWORD": "password123",
+        }
+
+        mock_response = MagicMock()
+        mock_response.status_code = 200
+        mock_response.json.return_value = {"token": "v2_session_token"}
+
+        with patch.dict(os.environ, test_env, clear=True):
+            with patch("httpx.AsyncClient.post", new_callable=AsyncMock) as mock_post:
+                mock_post.return_value = mock_response
+
+                client = AsyncTickTickClient(access_token="test_token")
+                result = await client._ensure_v2_session()
+                assert result is True

@@ -247,6 +247,20 @@ class AsyncTickTickClient:
         """
         return self._v2_token is not None
 
+    def v2_not_configured_message(self, feature: str) -> str:
+        """Generate a helpful message when V2 API is not configured (AC-003).
+
+        Args:
+            feature: The V2 feature that was requested (e.g., "completed tasks")
+
+        Returns:
+            A user-friendly message explaining how to enable the feature.
+        """
+        return (
+            f"V2 API not configured - {feature} requires V2 authentication. "
+            f"Set TICKTICK_USERNAME and TICKTICK_PASSWORD in your .env file to enable this feature."
+        )
+
     async def _v2_login(self, username: str, password: str) -> Optional[str]:
         """Login to V2 API and get session token (AC-002).
 
