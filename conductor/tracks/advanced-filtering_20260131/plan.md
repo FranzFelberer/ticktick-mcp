@@ -2,14 +2,14 @@
 
 ## Phase 1: Filter-Infrastruktur
 
-### Task 1.1: Filter-Modul erstellen (AC-006)
-- [ ] Write failing tests für Filter-Funktionen
-- [ ] Neues Modul `src/ticktick_mcp_py/filters.py` erstellen
-- [ ] `filter_by_priority(tasks, priority)` implementieren
-- [ ] `filter_by_due_date(tasks, due)` implementieren
-- [ ] `filter_by_status(tasks, status)` implementieren
-- [ ] `apply_filters(tasks, **filters)` Kombinator implementieren
-- [ ] Tests verifizieren und Coverage >80%
+### Task 1.1: Filter-Modul erstellen (AC-006) ✓
+- [x] Write failing tests für Filter-Funktionen
+- [x] Neues Modul `src/ticktick_mcp_py/filters.py` erstellen
+- [x] `filter_by_priority(tasks, priority)` implementieren
+- [x] `filter_by_due_date(tasks, due)` implementieren
+- [x] `filter_by_status(tasks, status)` implementieren
+- [x] `apply_filters(tasks, **filters)` Kombinator implementieren
+- [x] Tests verifizieren und Coverage >80% (89% achieved)
 
 ### Task 1.2: Conductor - User Manual Verification 'Phase 1' (Protocol in workflow.md)
 
