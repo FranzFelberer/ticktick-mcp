@@ -1485,3 +1485,175 @@ class TestListTasksFiltering:
 
         # Should indicate no tasks found
         assert "no task" in result.lower() or len(result.strip().split("\n")) <= 2
+
+
+class TestGTDTools:
+    """Test suite for GTD MCP tools (AC-001, AC-002, AC-003, AC-004, AC-005)."""
+
+    @pytest.fixture
+    def mock_client(self):
+        """Create a mock async TickTick client with GTD test data."""
+        from datetime import datetime, timedelta
+
+        with mock.patch(
+            "ticktick_mcp_py.server.get_client", new_callable=AsyncMock
+        ) as mock_get_client:
+            client = AsyncMock()
+            mock_get_client.return_value = client
+
+            # Setup default project response
+            client.list_projects.return_value = [
+                {"id": "project123", "name": "Work"},
+                {"id": "project456", "name": "Personal"},
+            ]
+
+            # Setup tasks with various GTD classifications
+            today = datetime.now().strftime("%Y-%m-%dT00:00:00+0000")
+            tomorrow = (datetime.now() + timedelta(days=1)).strftime("%Y-%m-%dT00:00:00+0000")
+            yesterday = (datetime.now() - timedelta(days=1)).strftime("%Y-%m-%dT00:00:00+0000")
+            next_week = (datetime.now() + timedelta(days=5)).strftime("%Y-%m-%dT00:00:00+0000")
+
+            client.list_tasks.return_value = [
+                # Engaged tasks
+                {"id": "1", "title": "Urgent high priority", "priority": 5, "status": 0, "dueDate": None, "startDate": None, "projectId": "project123", "_project_name": "Work"},
+                {"id": "2", "title": "Due today task", "priority": 0, "status": 0, "dueDate": today, "startDate": None, "projectId": "project123", "_project_name": "Work"},
+                {"id": "3", "title": "Overdue task", "priority": 0, "status": 0, "dueDate": yesterday, "startDate": None, "projectId": "project123", "_project_name": "Work"},
+                # Next tasks
+                {"id": "4", "title": "Medium priority task", "priority": 3, "status": 0, "dueDate": None, "startDate": None, "projectId": "project123", "_project_name": "Work"},
+                {"id": "5", "title": "Due tomorrow task", "priority": 0, "status": 0, "dueDate": tomorrow, "startDate": None, "projectId": "project456", "_project_name": "Personal"},
+                # Someday tasks
+                {"id": "6", "title": "Someday idea", "priority": 0, "status": 0, "dueDate": None, "startDate": None, "projectId": "project456", "_project_name": "Personal"},
+                {"id": "7", "title": "Low priority someday", "priority": 1, "status": 0, "dueDate": None, "startDate": None, "projectId": "project123", "_project_name": "Work"},
+                # This week task
+                {"id": "8", "title": "This week task", "priority": 0, "status": 0, "dueDate": next_week, "startDate": None, "projectId": "project123", "_project_name": "Work"},
+                # Completed task (should be excluded)
+                {"id": "9", "title": "Completed task", "priority": 5, "status": 2, "dueDate": today, "startDate": None, "projectId": "project123", "_project_name": "Work"},
+            ]
+
+            yield client
+
+    # === get_engaged_tasks Tests (AC-001) ===
+
+    @pytest.mark.asyncio
+    async def test_get_engaged_tasks_returns_engaged(self, mock_client):
+        """AC-001: get_engaged_tasks returns high priority, due today, and overdue tasks."""
+        from ticktick_mcp_py.server import gtd_get_engaged_tasks
+
+        result = await gtd_get_engaged_tasks()
+
+        assert "Urgent high priority" in result
+        assert "Due today task" in result
+        assert "Overdue task" in result
+
+    @pytest.mark.asyncio
+    async def test_get_engaged_tasks_excludes_non_engaged(self, mock_client):
+        """AC-001: get_engaged_tasks excludes non-engaged tasks."""
+        from ticktick_mcp_py.server import gtd_get_engaged_tasks
+
+        result = await gtd_get_engaged_tasks()
+
+        assert "Someday idea" not in result
+        assert "Medium priority task" not in result
+        assert "Due tomorrow task" not in result
+
+    @pytest.mark.asyncio
+    async def test_get_engaged_tasks_excludes_completed(self, mock_client):
+        """AC-001: get_engaged_tasks excludes completed tasks."""
+        from ticktick_mcp_py.server import gtd_get_engaged_tasks
+
+        result = await gtd_get_engaged_tasks()
+
+        assert "Completed task" not in result
+
+    @pytest.mark.asyncio
+    async def test_get_engaged_tasks_formatted_output(self, mock_client):
+        """AC-005: get_engaged_tasks has formatted output with priority and date."""
+        from ticktick_mcp_py.server import gtd_get_engaged_tasks
+
+        result = await gtd_get_engaged_tasks()
+
+        # Should have a header
+        assert "engaged" in result.lower() or "urgent" in result.lower()
+        # Should show task count or similar summary
+        assert any(char.isdigit() for char in result)
+
+    @pytest.mark.asyncio
+    async def test_get_engaged_tasks_empty_returns_message(self, mock_client):
+        """AC-001: When no engaged tasks, returns appropriate message."""
+        from ticktick_mcp_py.server import gtd_get_engaged_tasks
+
+        # Set up tasks with no engaged items
+        mock_client.list_tasks.return_value = [
+            {"id": "1", "title": "Someday task", "priority": 0, "status": 0, "dueDate": None, "startDate": None, "projectId": "project123"},
+        ]
+
+        result = await gtd_get_engaged_tasks()
+
+        assert "no" in result.lower() or "empty" in result.lower() or "0" in result
+
+    # === get_next_tasks Tests (AC-002) ===
+
+    @pytest.mark.asyncio
+    async def test_get_next_tasks_returns_next(self, mock_client):
+        """AC-002: get_next_tasks returns medium priority and due tomorrow tasks."""
+        from ticktick_mcp_py.server import gtd_get_next_tasks
+
+        result = await gtd_get_next_tasks()
+
+        assert "Medium priority task" in result
+        assert "Due tomorrow task" in result
+
+    @pytest.mark.asyncio
+    async def test_get_next_tasks_excludes_engaged(self, mock_client):
+        """AC-002: get_next_tasks excludes engaged tasks."""
+        from ticktick_mcp_py.server import gtd_get_next_tasks
+
+        result = await gtd_get_next_tasks()
+
+        assert "Urgent high priority" not in result
+        assert "Due today task" not in result
+        assert "Overdue task" not in result
+
+    @pytest.mark.asyncio
+    async def test_get_next_tasks_excludes_someday(self, mock_client):
+        """AC-002: get_next_tasks excludes someday tasks."""
+        from ticktick_mcp_py.server import gtd_get_next_tasks
+
+        result = await gtd_get_next_tasks()
+
+        assert "Someday idea" not in result
+
+    @pytest.mark.asyncio
+    async def test_get_next_tasks_excludes_completed(self, mock_client):
+        """AC-002: get_next_tasks excludes completed tasks."""
+        from ticktick_mcp_py.server import gtd_get_next_tasks
+
+        result = await gtd_get_next_tasks()
+
+        assert "Completed task" not in result
+
+    @pytest.mark.asyncio
+    async def test_get_next_tasks_formatted_output(self, mock_client):
+        """AC-005: get_next_tasks has formatted output."""
+        from ticktick_mcp_py.server import gtd_get_next_tasks
+
+        result = await gtd_get_next_tasks()
+
+        # Should have a header
+        assert "next" in result.lower()
+        # Should show task info
+        assert any(char.isdigit() for char in result)
+
+    @pytest.mark.asyncio
+    async def test_get_next_tasks_empty_returns_message(self, mock_client):
+        """AC-002: When no next tasks, returns appropriate message."""
+        from ticktick_mcp_py.server import gtd_get_next_tasks
+
+        # Set up tasks with no next items
+        mock_client.list_tasks.return_value = [
+            {"id": "1", "title": "High priority", "priority": 5, "status": 0, "dueDate": None, "startDate": None, "projectId": "project123"},
+        ]
+
+        result = await gtd_get_next_tasks()
+
+        assert "no" in result.lower() or "empty" in result.lower() or "0" in result

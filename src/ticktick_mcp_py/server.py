@@ -16,6 +16,12 @@ from ticktick_mcp_py.utils import (
     MatchMode,
 )
 from ticktick_mcp_py.filters import apply_filters
+from ticktick_mcp_py.gtd import (
+    get_engaged_tasks as gtd_engaged,
+    get_next_tasks as gtd_next,
+    is_someday,
+    classify_for_weekly_review,
+)
 
 # Initialize FastMCP
 mcp = FastMCP("TickTick-Py")
@@ -714,6 +720,102 @@ async def delete_task(
         # Delete the task
         await client.delete_task(resolved_project_id, resolved_task_id)
         return f"Task deleted: {task_display_name or resolved_task_id}"
+    except Exception as e:
+        return format_api_error(e)
+
+
+# === GTD Tools (AC-001, AC-002, AC-003, AC-004, AC-005) ===
+
+
+def _format_task_line(task: Dict[str, Any]) -> str:
+    """Format a single task for GTD output."""
+    title = task.get("title", "Untitled")
+    status = "✓" if task.get("status") == 2 else "○"
+    priority = task.get("priority", 0)
+    priority_str = ""
+    if priority == 5:
+        priority_str = " [HIGH]"
+    elif priority == 3:
+        priority_str = " [MEDIUM]"
+    elif priority == 1:
+        priority_str = " [LOW]"
+
+    due_date_str = ""
+    due_date = task.get("dueDate") or task.get("startDate")
+    if due_date:
+        is_all_day = task.get("isAllDay", True)
+        formatted = format_date(due_date, include_time=not is_all_day)
+        if formatted:
+            due_date_str = f" ({formatted})"
+
+    project_info = ""
+    if "_project_name" in task:
+        project_info = f" [{task['_project_name']}]"
+
+    return f"{status} {title}{due_date_str}{priority_str}{project_info}"
+
+
+@mcp.tool()
+async def gtd_get_engaged_tasks() -> str:
+    """
+    Get tasks that need immediate attention (GTD "Engaged" list).
+
+    Returns tasks that are:
+    - High priority (level 5), OR
+    - Due today, OR
+    - Overdue
+
+    These are tasks you should be working on RIGHT NOW.
+    """
+    try:
+        client = await get_client()
+        tasks = await client.list_tasks(None)  # Get all tasks
+
+        if not tasks:
+            return "No tasks found."
+
+        engaged = gtd_engaged(tasks)
+
+        if not engaged:
+            return "🎯 Engaged Tasks (0)\n\nNo urgent tasks! You're all caught up."
+
+        result = [f"🎯 Engaged Tasks ({len(engaged)})", ""]
+        for task in engaged:
+            result.append(_format_task_line(task))
+
+        return "\n".join(result)
+    except Exception as e:
+        return format_api_error(e)
+
+
+@mcp.tool()
+async def gtd_get_next_tasks() -> str:
+    """
+    Get tasks for your next work session (GTD "Next" list).
+
+    Returns tasks that are:
+    - Medium priority (level 3), OR
+    - Due tomorrow
+
+    These are tasks you should tackle after finishing your engaged tasks.
+    """
+    try:
+        client = await get_client()
+        tasks = await client.list_tasks(None)  # Get all tasks
+
+        if not tasks:
+            return "No tasks found."
+
+        next_tasks = gtd_next(tasks)
+
+        if not next_tasks:
+            return "📋 Next Tasks (0)\n\nNo tasks queued for your next session."
+
+        result = [f"📋 Next Tasks ({len(next_tasks)})", ""]
+        for task in next_tasks:
+            result.append(_format_task_line(task))
+
+        return "\n".join(result)
     except Exception as e:
         return format_api_error(e)
 

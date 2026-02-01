@@ -26,7 +26,7 @@ This file tracks all major tracks for the project. Each track has its own detail
 
 ---
 
-## [ ] Track: GTD Tools
+## [~] Track: GTD Tools
 *Link: [./tracks/gtd-tools_20260131/](./tracks/gtd-tools_20260131/)*
 
 **Status:** New

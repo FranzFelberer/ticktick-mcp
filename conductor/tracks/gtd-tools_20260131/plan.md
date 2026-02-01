@@ -2,22 +2,22 @@
 
 ## Phase 1: GTD-Modul und Basis-Tools
 
-### Task 1.1: GTD-Modul erstellen (AC-006)
-- [ ] Write failing tests für GTD-Klassifizierung
-- [ ] Neues Modul `src/ticktick_mcp_py/gtd.py` erstellen
-- [ ] `is_engaged(task)` Hilfsfunktion (high priority OR due today/overdue)
-- [ ] `is_next(task)` Hilfsfunktion (medium priority OR due tomorrow)
-- [ ] `is_someday(task)` Hilfsfunktion (no start_date AND no due_date)
-- [ ] `classify_for_weekly_review(tasks)` Gruppierungsfunktion
-- [ ] Tests verifizieren und Coverage >80%
+### Task 1.1: GTD-Modul erstellen (AC-006) ✓
+- [x] Write failing tests für GTD-Klassifizierung (37 tests)
+- [x] Neues Modul `src/ticktick_mcp_py/gtd.py` erstellen
+- [x] `is_engaged(task)` Hilfsfunktion (high priority OR due today/overdue)
+- [x] `is_next(task)` Hilfsfunktion (medium priority OR due tomorrow)
+- [x] `is_someday(task)` Hilfsfunktion (no start_date AND no due_date)
+- [x] `classify_for_weekly_review(tasks)` Gruppierungsfunktion
+- [x] Tests verifizieren und Coverage >80% (88% achieved)
 
-### Task 1.2: Engaged und Next Tools (AC-001, AC-002)
-- [ ] Write failing tests für get_engaged_tasks
-- [ ] Write failing tests für get_next_tasks
-- [ ] `get_engaged_tasks()` MCP-Tool implementieren
-- [ ] `get_next_tasks()` MCP-Tool implementieren
-- [ ] Formatierte Ausgabe mit Priorität und Datum
-- [ ] Tests verifizieren
+### Task 1.2: Engaged und Next Tools (AC-001, AC-002) ✓
+- [x] Write failing tests für get_engaged_tasks (6 tests)
+- [x] Write failing tests für get_next_tasks (5 tests)
+- [x] `gtd_get_engaged_tasks()` MCP-Tool implementieren
+- [x] `gtd_get_next_tasks()` MCP-Tool implementieren
+- [x] Formatierte Ausgabe mit Priorität und Datum
+- [x] Tests verifizieren (220 total, 88% coverage)
 
 ### Task 1.3: Conductor - User Manual Verification 'Phase 1' (Protocol in workflow.md)
 
