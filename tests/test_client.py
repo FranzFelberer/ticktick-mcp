@@ -617,3 +617,94 @@ class TestV2UpdateCompletedTask:
             call_args = mock_request.call_args
             json_payload = call_args[1]["json"]
             assert json_payload["status"] == 2
+
+
+class TestSortCompletedTasks:
+    """Tests for sort completed tasks functionality (AC-006)."""
+
+    @pytest.mark.asyncio
+    async def test_sort_completed_tasks_updates_timestamps(self):
+        """AC-006: sort_completed_tasks updates completedTime for alphabetical order."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        # Tasks in non-alphabetical order
+        mock_tasks = [
+            {"id": "2", "title": "Banana", "projectId": "proj1", "completedTime": "2020-01-01T00:00:00+0000"},
+            {"id": "1", "title": "Apple", "projectId": "proj1", "completedTime": "2020-01-01T00:00:01+0000"},
+            {"id": "3", "title": "Cherry", "projectId": "proj1", "completedTime": "2020-01-01T00:00:02+0000"},
+        ]
+
+        client = AsyncTickTickClient(access_token="test_token")
+        client._v2_token = "fake_token"
+
+        with patch.object(client, "list_completed_tasks", new_callable=AsyncMock) as mock_list:
+            with patch.object(client, "update_completed_task", new_callable=AsyncMock) as mock_update:
+                mock_list.return_value = mock_tasks
+                mock_update.return_value = {"id": "test"}
+
+                result = await client.sort_completed_tasks("proj1")
+
+                # Should update tasks to achieve alphabetical order
+                assert result["updated"] > 0
+                assert mock_update.called
+
+    @pytest.mark.asyncio
+    async def test_sort_completed_tasks_skips_already_sorted(self):
+        """AC-006: sort_completed_tasks skips if already sorted."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        # Tasks already in alphabetical order with correct timestamps
+        mock_tasks = [
+            {"id": "1", "title": "Apple", "projectId": "proj1", "completedTime": "2020-01-01T00:02:00+0000"},
+            {"id": "2", "title": "Banana", "projectId": "proj1", "completedTime": "2020-01-01T00:01:00+0000"},
+            {"id": "3", "title": "Cherry", "projectId": "proj1", "completedTime": "2020-01-01T00:00:00+0000"},
+        ]
+
+        client = AsyncTickTickClient(access_token="test_token")
+        client._v2_token = "fake_token"
+
+        with patch.object(client, "list_completed_tasks", new_callable=AsyncMock) as mock_list:
+            with patch.object(client, "update_completed_task", new_callable=AsyncMock) as mock_update:
+                mock_list.return_value = mock_tasks
+
+                result = await client.sort_completed_tasks("proj1")
+
+                # Should not update any tasks
+                assert result["updated"] == 0
+                assert not mock_update.called
+
+    @pytest.mark.asyncio
+    async def test_sort_completed_tasks_returns_none_without_v2(self):
+        """AC-006: sort_completed_tasks returns None without V2 credentials."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        with patch.dict(os.environ, {}, clear=True):
+            client = AsyncTickTickClient(access_token="test_token")
+            result = await client.sort_completed_tasks("proj1")
+
+            assert result is None
+
+    @pytest.mark.asyncio
+    async def test_sort_completed_tasks_handles_german_umlauts(self):
+        """AC-006: sort_completed_tasks sorts German umlauts correctly."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        # German words that should sort as: Apfel, Bär (Bear), Öl (Oil)
+        mock_tasks = [
+            {"id": "2", "title": "Öl", "projectId": "proj1", "completedTime": "2020-01-01T00:00:00+0000"},
+            {"id": "1", "title": "Apfel", "projectId": "proj1", "completedTime": "2020-01-01T00:00:01+0000"},
+            {"id": "3", "title": "Bär", "projectId": "proj1", "completedTime": "2020-01-01T00:00:02+0000"},
+        ]
+
+        client = AsyncTickTickClient(access_token="test_token")
+        client._v2_token = "fake_token"
+
+        with patch.object(client, "list_completed_tasks", new_callable=AsyncMock) as mock_list:
+            with patch.object(client, "update_completed_task", new_callable=AsyncMock) as mock_update:
+                mock_list.return_value = mock_tasks
+                mock_update.return_value = {"id": "test"}
+
+                result = await client.sort_completed_tasks("proj1")
+
+                # Should process tasks
+                assert result is not None

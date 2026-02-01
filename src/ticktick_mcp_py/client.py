@@ -8,6 +8,7 @@ This module provides:
 
 import asyncio
 import secrets
+from datetime import datetime, timedelta
 from typing import Optional, Dict, Any, List
 import httpx
 from ticktick.oauth2 import OAuth2
@@ -432,6 +433,148 @@ class AsyncTickTickClient:
             payload["priority"] = priority
 
         return await self._v2_request("POST", f"/task/{task_id}", json=payload)
+
+    @staticmethod
+    def _sort_key_german(title: str) -> str:
+        """Sort key that handles German umlauts correctly (AC-006).
+
+        Converts: ä->ae, ö->oe, ü->ue, ß->ss for sorting purposes.
+        """
+        title = title.lower()
+        replacements = {
+            "ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss",
+            "Ä": "ae", "Ö": "oe", "Ü": "ue"
+        }
+        for old, new in replacements.items():
+            title = title.replace(old, new)
+        return title
+
+    @staticmethod
+    def _parse_completed_time(time_str: Optional[str]) -> Optional[datetime]:
+        """Parse completedTime string to datetime."""
+        if not time_str:
+            return None
+
+        formats = [
+            "%Y-%m-%dT%H:%M:%S.%f%z",
+            "%Y-%m-%dT%H:%M:%S%z",
+            "%Y-%m-%dT%H:%M:%SZ",
+            "%Y-%m-%dT%H:%M:%S.%fZ",
+            "%Y-%m-%dT%H:%M:%S+0000",
+        ]
+
+        for fmt in formats:
+            try:
+                return datetime.strptime(time_str, fmt)
+            except ValueError:
+                continue
+
+        try:
+            return datetime.fromisoformat(time_str.replace("Z", "+00:00"))
+        except Exception:
+            return None
+
+    def _is_already_sorted(self, tasks: List[Dict[str, Any]]) -> bool:
+        """Check if tasks are already in correct alphabetical order (AC-006).
+
+        TickTick displays completed tasks in DESCENDING order by completedTime
+        (newest first). So alphabetically first items should have NEWEST timestamps.
+        """
+        if len(tasks) <= 1:
+            return True
+
+        # Sort alphabetically by title
+        sorted_tasks = sorted(tasks, key=lambda t: self._sort_key_german(t.get("title", "")))
+
+        # Check if completion times are in descending order (newest first = alphabetically first)
+        prev_time = None
+        for task in sorted_tasks:
+            current_time = self._parse_completed_time(task.get("completedTime"))
+            if current_time is None:
+                return False  # Missing timestamp needs update
+
+            if prev_time is not None:
+                if current_time >= prev_time:
+                    return False  # Should be strictly descending
+
+            prev_time = current_time
+
+        return True
+
+    def _calculate_timestamps(
+        self, tasks: List[Dict[str, Any]]
+    ) -> List[tuple[Dict[str, Any], str]]:
+        """Calculate new timestamps for alphabetically sorted tasks (AC-006).
+
+        TickTick displays completed tasks in DESCENDING order by completedTime
+        (newest first). So alphabetically first items need the NEWEST timestamps.
+        """
+        # Sort alphabetically
+        sorted_tasks = sorted(tasks, key=lambda t: self._sort_key_german(t.get("title", "")))
+
+        # Base time far in the past
+        base_time = datetime(2020, 1, 1, 0, 0, 0)
+
+        # Alphabetically first (i=0) gets highest offset (newest time)
+        # Alphabetically last gets lowest offset (oldest time)
+        assignments = []
+        total = len(sorted_tasks)
+        for i, task in enumerate(sorted_tasks):
+            offset_minutes = total - i  # First task gets highest offset
+            new_time = base_time + timedelta(minutes=offset_minutes)
+            time_str = new_time.strftime("%Y-%m-%dT%H:%M:%S") + "+0000"
+            assignments.append((task, time_str))
+
+        return assignments
+
+    async def sort_completed_tasks(
+        self, project_id: str
+    ) -> Optional[Dict[str, Any]]:
+        """Sort completed tasks alphabetically by title (AC-006).
+
+        Updates completedTime timestamps to achieve alphabetical ordering
+        in TickTick's completed tasks view.
+
+        Args:
+            project_id: The project ID to sort completed tasks in
+
+        Returns:
+            Dict with 'total' and 'updated' counts, or None if V2 not available.
+        """
+        if not await self._ensure_v2_session():
+            return None
+
+        # Get completed tasks for this project
+        tasks = await self.list_completed_tasks(project_id)
+
+        if not tasks:
+            return {"total": 0, "updated": 0, "message": "No completed tasks found"}
+
+        # Check if already sorted
+        if self._is_already_sorted(tasks):
+            return {"total": len(tasks), "updated": 0, "message": "Already sorted"}
+
+        # Calculate new timestamps
+        assignments = self._calculate_timestamps(tasks)
+
+        # Update tasks that need new timestamps
+        updated = 0
+        for task, new_time_str in assignments:
+            current_time = task.get("completedTime", "")
+            if current_time != new_time_str:
+                result = await self.update_completed_task(
+                    task_id=task["id"],
+                    project_id=project_id,
+                    completed_time=new_time_str,
+                )
+                if result:
+                    updated += 1
+
+        return {
+            "total": len(tasks),
+            "updated": updated,
+            "message": f"Sorted {updated} of {len(tasks)} tasks"
+        }
 
 
 async def get_client() -> AsyncTickTickClient:

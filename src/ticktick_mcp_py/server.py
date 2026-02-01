@@ -690,6 +690,44 @@ async def update_completed_task(
 
 
 @mcp.tool()
+async def sort_completed_tasks(project_name: str) -> str:
+    """
+    Sorts completed tasks in a project alphabetically (A-Z) by title.
+
+    This tool adjusts the completedTime timestamps so that tasks appear
+    in alphabetical order in TickTick's completed tasks view (which sorts
+    by completion time, newest first).
+
+    Requires V2 API credentials (TICKTICK_USERNAME and TICKTICK_PASSWORD).
+
+    Args:
+        project_name: Name of the project to sort completed tasks in
+    """
+    try:
+        client = await get_client()
+
+        # Find project ID
+        projects = await client.list_projects()
+        project = next(
+            (p for p in projects if p["name"].lower() == project_name.lower()), None
+        )
+
+        if not project:
+            available_projects = ", ".join([p["name"] for p in projects])
+            return f"Project '{project_name}' not found. Available projects: {available_projects}"
+
+        # Sort via V2 API
+        result = await client.sort_completed_tasks(project["id"])
+
+        if result is None:
+            return client.v2_not_configured_message("sort completed tasks")
+
+        return f"Sort completed: {result['message']}"
+    except Exception as e:
+        return format_api_error(e)
+
+
+@mcp.tool()
 async def complete_task(
     task_title: str,
     project_name: str,
