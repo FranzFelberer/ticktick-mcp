@@ -35,4 +35,4 @@ Produktivitäts-Enthusiasten nutzen oft die "Getting Things Done" (GTD) Methodik
 - **Created**: 2026-01-31
 - **Approved**: 2026-01-31
 - **Implemented**: 2026-02-01
-- **Verified**: pending
+- **Verified**: 2026-02-01

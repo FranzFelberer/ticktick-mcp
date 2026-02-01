@@ -26,11 +26,12 @@ This file tracks all major tracks for the project. Each track has its own detail
 
 ---
 
-## [~] Track: GTD Tools
+## [x] Track: GTD Tools ✓
 *Link: [./tracks/gtd-tools_20260131/](./tracks/gtd-tools_20260131/)*
 
-**Status:** New
-- `get_engaged_tasks()` - Dringende Tasks (high priority / due today / overdue)
-- `get_next_tasks()` - Nächste Tasks (medium priority / due tomorrow)
-- `get_weekly_review()` - Übersicht für Weekly Review
-- `get_someday_tasks()` - Tasks ohne Datum
+**Status:** Complete
+- `gtd_get_engaged_tasks()` - Urgent tasks (high priority / due today / overdue)
+- `gtd_get_next_tasks()` - Next tasks (medium priority / due tomorrow)
+- `gtd_get_weekly_review()` - Weekly review grouped by urgency
+- `gtd_get_someday_tasks()` - Tasks without dates
+- All 8 ACs implemented, 234 tests, 88% coverage
