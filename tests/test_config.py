@@ -65,3 +65,67 @@ class TestEnvironmentVariableSupport:
             client_id, client_secret = get_credentials()
             assert client_id == "direct_client_id"
             assert client_secret == "direct_client_secret"
+
+
+class TestV2Credentials:
+    """Test suite for V2 API credentials (AC-001, AC-003)."""
+
+    def test_get_v2_credentials_returns_tuple_when_set(self):
+        """AC-001: V2 credentials can be configured via environment variables."""
+        from ticktick_mcp_py.config import get_v2_credentials
+
+        test_env = {
+            "TICKTICK_USERNAME": "test_user@example.com",
+            "TICKTICK_PASSWORD": "test_password",
+        }
+
+        with mock.patch.dict(os.environ, test_env, clear=True):
+            result = get_v2_credentials()
+            assert result == ("test_user@example.com", "test_password")
+
+    def test_get_v2_credentials_returns_none_when_missing(self):
+        """AC-001: Returns None when V2 credentials are not set."""
+        from ticktick_mcp_py.config import get_v2_credentials
+
+        with mock.patch.dict(os.environ, {}, clear=True):
+            result = get_v2_credentials()
+            assert result is None
+
+    def test_get_v2_credentials_returns_none_when_partial(self):
+        """AC-001: Returns None when only username is set."""
+        from ticktick_mcp_py.config import get_v2_credentials
+
+        test_env = {"TICKTICK_USERNAME": "test_user@example.com"}
+
+        with mock.patch.dict(os.environ, test_env, clear=True):
+            result = get_v2_credentials()
+            assert result is None
+
+    def test_get_v2_credentials_returns_none_when_only_password(self):
+        """AC-001: Returns None when only password is set."""
+        from ticktick_mcp_py.config import get_v2_credentials
+
+        test_env = {"TICKTICK_PASSWORD": "test_password"}
+
+        with mock.patch.dict(os.environ, test_env, clear=True):
+            result = get_v2_credentials()
+            assert result is None
+
+    def test_has_v2_credentials_true_when_set(self):
+        """AC-003: has_v2_credentials returns True when both are set."""
+        from ticktick_mcp_py.config import has_v2_credentials
+
+        test_env = {
+            "TICKTICK_USERNAME": "test_user@example.com",
+            "TICKTICK_PASSWORD": "test_password",
+        }
+
+        with mock.patch.dict(os.environ, test_env, clear=True):
+            assert has_v2_credentials() is True
+
+    def test_has_v2_credentials_false_when_missing(self):
+        """AC-003: has_v2_credentials returns False when not set."""
+        from ticktick_mcp_py.config import has_v2_credentials
+
+        with mock.patch.dict(os.environ, {}, clear=True):
+            assert has_v2_credentials() is False

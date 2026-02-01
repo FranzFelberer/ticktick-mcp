@@ -121,6 +121,8 @@ uv run ticktick-mcp
 | `TICKTICK_CLIENT_SECRET` | OAuth2 client secret |
 | `TOKEN_CACHE_PATH` | Path to OAuth token file (default: .token-oauth) |
 | `HEALTH_PORT` | Health check endpoint port (default: 8080) |
+| `TICKTICK_USERNAME` | (Optional) Username for V2 API - enables completed tasks, inbox, tags, search |
+| `TICKTICK_PASSWORD` | (Optional) Password for V2 API - required together with username |
 
 ## Testing
 

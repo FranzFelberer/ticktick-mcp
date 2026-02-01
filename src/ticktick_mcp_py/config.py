@@ -55,3 +55,31 @@ def get_credentials() -> Tuple[str, str]:
         )
 
     return client_id, client_secret
+
+
+def get_v2_credentials() -> Tuple[str, str] | None:
+    """Get TickTick V2 API credentials from environment variables (AC-001).
+
+    V2 API uses username/password authentication instead of OAuth2.
+    These credentials are optional - V2 features will gracefully degrade
+    if not configured.
+
+    Returns:
+        A tuple of (username, password) if both are set, None otherwise.
+    """
+    username = os.getenv("TICKTICK_USERNAME")
+    password = os.getenv("TICKTICK_PASSWORD")
+
+    if username and password:
+        return username, password
+
+    return None
+
+
+def has_v2_credentials() -> bool:
+    """Check if V2 API credentials are configured (AC-003).
+
+    Returns:
+        True if both TICKTICK_USERNAME and TICKTICK_PASSWORD are set.
+    """
+    return get_v2_credentials() is not None
