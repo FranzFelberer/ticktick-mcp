@@ -18,7 +18,7 @@
 
 ---
 
-## Phase 2: list_tasks erweitern
+## Phase 2: list_tasks erweitern [checkpoint: 5b95bd6]
 
 ### Task 2.1: Parameter zu list_tasks hinzufügen (AC-001, AC-002, AC-003, AC-004, AC-005) ✓
 - [x] Write failing tests für neue Parameter (19 tests)
@@ -29,7 +29,10 @@
 - [x] Abwärtskompatibilität verifizieren
 - [x] Tests verifizieren und Coverage >80% (88% achieved)
 
-### Task 2.2: Conductor - User Manual Verification 'Phase 2' (Protocol in workflow.md)
+### Task 2.2: Conductor - User Manual Verification 'Phase 2' (Protocol in workflow.md) ✓
+- [x] Automated tests passed (172/172)
+- [x] Coverage >80% (88%)
+- [x] User confirmed: "yes"
 
 ---
 
