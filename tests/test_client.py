@@ -457,3 +457,78 @@ class TestV2GracefulDegradation:
                 client = AsyncTickTickClient(access_token="test_token")
                 result = await client._ensure_v2_session()
                 assert result is True
+
+
+class TestV2CompletedTasks:
+    """Tests for V2 API completed tasks (AC-004)."""
+
+    @pytest.mark.asyncio
+    async def test_list_completed_tasks_calls_v2_endpoint(self):
+        """AC-004: list_completed_tasks calls V2 completedInAll endpoint."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        mock_tasks = [
+            {"id": "task1", "title": "Completed Task 1", "status": 2},
+            {"id": "task2", "title": "Completed Task 2", "status": 2},
+        ]
+
+        client = AsyncTickTickClient(access_token="test_token")
+        client._v2_token = "fake_token"  # Simulate logged in
+
+        with patch.object(client, "_v2_request", new_callable=AsyncMock) as mock_request:
+            mock_request.return_value = mock_tasks
+
+            tasks = await client.list_completed_tasks()
+
+            assert len(tasks) == 2
+            assert tasks[0]["title"] == "Completed Task 1"
+            mock_request.assert_called_once()
+            call_args = mock_request.call_args
+            assert "completedInAll" in call_args[0][1]
+
+    @pytest.mark.asyncio
+    async def test_list_completed_tasks_filters_by_project(self):
+        """AC-004: list_completed_tasks can filter by project_id."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        mock_tasks = [
+            {"id": "task1", "title": "Task 1", "projectId": "proj1"},
+            {"id": "task2", "title": "Task 2", "projectId": "proj2"},
+        ]
+
+        client = AsyncTickTickClient(access_token="test_token")
+        client._v2_token = "fake_token"
+
+        with patch.object(client, "_v2_request", new_callable=AsyncMock) as mock_request:
+            mock_request.return_value = mock_tasks
+
+            tasks = await client.list_completed_tasks(project_id="proj1")
+
+            assert len(tasks) == 1
+            assert tasks[0]["projectId"] == "proj1"
+
+    @pytest.mark.asyncio
+    async def test_list_completed_tasks_returns_empty_without_v2(self):
+        """AC-004: list_completed_tasks returns empty list without V2 credentials."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        with patch.dict(os.environ, {}, clear=True):
+            client = AsyncTickTickClient(access_token="test_token")
+            tasks = await client.list_completed_tasks()
+
+            assert tasks == []
+
+    @pytest.mark.asyncio
+    async def test_list_completed_tasks_returns_empty_on_api_error(self):
+        """AC-004: list_completed_tasks returns empty list on API error."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        client = AsyncTickTickClient(access_token="test_token")
+        client._v2_token = "fake_token"
+
+        with patch.object(client, "_v2_request", new_callable=AsyncMock) as mock_request:
+            mock_request.return_value = None  # Simulate API error
+
+            tasks = await client.list_completed_tasks()
+
+            assert tasks == []

@@ -1256,6 +1256,7 @@ class TestListTasksFiltering:
             tomorrow = (datetime.now() + timedelta(days=1)).strftime("%Y-%m-%dT00:00:00+0000")
             yesterday = (datetime.now() - timedelta(days=1)).strftime("%Y-%m-%dT00:00:00+0000")
 
+            # V1 API returns active tasks (and some completed for status="all")
             client.list_tasks.return_value = [
                 {"id": "1", "title": "High priority today", "priority": 5, "status": 0, "dueDate": today, "projectId": "project123"},
                 {"id": "2", "title": "Medium priority tomorrow", "priority": 3, "status": 0, "dueDate": tomorrow, "projectId": "project123"},
@@ -1263,6 +1264,12 @@ class TestListTasksFiltering:
                 {"id": "4", "title": "No priority completed", "priority": 0, "status": 2, "dueDate": today, "projectId": "project123"},
                 {"id": "5", "title": "High priority no date", "priority": 5, "status": 0, "dueDate": None, "projectId": "project123"},
             ]
+
+            # V2 API returns completed tasks (AC-004)
+            client.list_completed_tasks.return_value = [
+                {"id": "4", "title": "No priority completed", "priority": 0, "status": 2, "dueDate": today, "projectId": "project123"},
+            ]
+            client.has_v2_session.return_value = True
 
             yield client
 

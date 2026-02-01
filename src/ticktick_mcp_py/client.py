@@ -361,6 +361,34 @@ class AsyncTickTickClient:
             return response.json()
         return {}
 
+    async def list_completed_tasks(
+        self, project_id: Optional[str] = None
+    ) -> List[Dict[str, Any]]:
+        """Get all completed tasks via V2 API (AC-004).
+
+        Args:
+            project_id: Optional project ID to filter by
+
+        Returns:
+            List of completed task dictionaries, empty list if V2 not available.
+        """
+        result = await self._v2_request(
+            "GET",
+            "/project/all/completedInAll/",
+            params={"from": "", "to": "", "limit": 500},
+        )
+
+        if result is None:
+            return []
+
+        tasks = result if isinstance(result, list) else []
+
+        # Filter by project if specified
+        if project_id:
+            tasks = [t for t in tasks if t.get("projectId") == project_id]
+
+        return tasks
+
 
 async def get_client() -> AsyncTickTickClient:
     """Get or create the singleton AsyncTickTickClient instance (AC-002).

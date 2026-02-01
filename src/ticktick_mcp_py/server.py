@@ -152,10 +152,13 @@ async def list_tasks(
     try:
         client = await get_client()
 
+        # Get all projects for ID lookup and name enrichment
+        projects = await client.list_projects()
+        project_map = {p["id"]: p["name"] for p in projects}
+
         # If project name is provided, find the project ID
         project_id = None
         if project_name:
-            projects = await client.list_projects()
             project = next(
                 (p for p in projects if p["name"].lower() == project_name.lower()), None
             )
@@ -166,20 +169,44 @@ async def list_tasks(
 
             project_id = project["id"]
 
-        # Get tasks
-        tasks = await client.list_tasks(project_id)
+        # Handle completed tasks via V2 API (AC-004)
+        if status == "completed":
+            tasks = await client.list_completed_tasks(project_id)
 
-        if not tasks:
-            if project_name:
-                return f"No tasks found in project '{project_name}'"
-            else:
-                return "No tasks found"
+            if not tasks:
+                # Check if V2 is not configured
+                if not client.has_v2_session():
+                    return client.v2_not_configured_message("completed tasks")
+                if project_name:
+                    return f"No completed tasks found in project '{project_name}'"
+                return "No completed tasks found"
 
-        # Apply filters (AC-001, AC-002, AC-003, AC-004, AC-005)
-        try:
-            tasks = apply_filters(tasks, priority=priority, due=due, status=status)
-        except ValueError as e:
-            return f"Filter error: {e}"
+            # Add project name to completed tasks
+            for task in tasks:
+                pid = task.get("projectId")
+                if pid and pid in project_map:
+                    task["_project_name"] = project_map[pid]
+
+            # Apply other filters (priority, due) but not status
+            try:
+                tasks = apply_filters(tasks, priority=priority, due=due, status="all")
+            except ValueError as e:
+                return f"Filter error: {e}"
+        else:
+            # Get active tasks via V1 API
+            tasks = await client.list_tasks(project_id)
+
+            if not tasks:
+                if project_name:
+                    return f"No tasks found in project '{project_name}'"
+                else:
+                    return "No tasks found"
+
+            # Apply filters (AC-001, AC-002, AC-003, AC-004, AC-005)
+            try:
+                tasks = apply_filters(tasks, priority=priority, due=due, status=status)
+            except ValueError as e:
+                return f"Filter error: {e}"
 
         if not tasks:
             filter_desc = []
