@@ -1,0 +1,8 @@
+{
+  "track_id": "v2-api-support_20260201",
+  "type": "feature",
+  "status": "new",
+  "created_at": "2026-02-01T20:00:00Z",
+  "updated_at": "2026-02-01T20:00:00Z",
+  "description": "Optional V2 API integration for enhanced features (completed tasks, inbox, tags, search) via username/password authentication"
+}

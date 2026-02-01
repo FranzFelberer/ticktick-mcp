@@ -24,3 +24,14 @@ This file tracks all major tracks for the project. Each track has its own detail
 - Code-Refactoring in separate Module (client.py, utils.py, models.py)
 - All 10 ACs implemented, 117 tests, 88% coverage
 
+---
+
+## [~] Track: V2 API Support
+*Link: [./tracks/v2-api-support_20260201/](./tracks/v2-api-support_20260201/)*
+
+**Status:** New
+- Optional V2 API integration for enhanced features
+- Completed tasks, Inbox, Tags, Search
+- Username/Password authentication via .env
+- Integration of cronjob-ticktick sorting functionality
+

@@ -1,0 +1,112 @@
+# Plan: V2 API Support
+
+## Phase 1: V2 Authentication Infrastructure
+
+### Task 1.1: Add V2 environment variables (AC-001) [eb33fa6]
+- [x] Update `.env.example` with `TICKTICK_USERNAME` and `TICKTICK_PASSWORD`
+- [x] Update `tech-stack.md` with new environment variables
+- [x] Add V2 credential loading to config
+
+### Task 1.2: Implement V2 session login (AC-002) [6dc1d87]
+- [x] Write failing tests for V2 login (session creation, cookie handling)
+- [x] Implement `_v2_login()` method in `AsyncTickTickClient`
+- [x] Implement session caching (reuse session across calls)
+- [x] Implement `x-device` header generation
+- [x] Verify tests pass and coverage >80%
+
+### Task 1.3: Implement graceful degradation (AC-003) [2d8e47b]
+- [x] Write failing tests for missing V2 credentials scenarios
+- [x] Implement `_has_v2_credentials()` check
+- [x] Implement `_v2_not_configured_response()` helper
+- [x] Verify tests pass and coverage >80%
+
+### Task 1.4: Conductor - User Manual Verification 'Phase 1' (Protocol in workflow.md)
+
+---
+
+## Phase 2: Completed Tasks
+
+### Task 2.1: Implement list completed tasks (AC-004)
+- [ ] Write failing tests for `list_tasks(status="completed")`
+- [ ] Implement V2 endpoint call to `/api/v2/project/all/completedInAll/`
+- [ ] Integrate with existing `list_tasks` tool (route to V2 when status=completed)
+- [ ] Verify tests pass and coverage >80%
+
+### Task 2.2: Implement update completed task (AC-005)
+- [ ] Write failing tests for `update_completed_task()`
+- [ ] Implement V2 endpoint call to `/api/v2/task/{id}`
+- [ ] Support updating completedTime, title, and other fields
+- [ ] Verify tests pass and coverage >80%
+
+### Task 2.3: Implement sort completed tasks (AC-006)
+- [ ] Write failing tests for `sort_completed_tasks(project_name)`
+- [ ] Port sorting logic from cronjob-ticktick (`calculate_timestamps`, `is_already_sorted`)
+- [ ] Implement as MCP tool
+- [ ] Verify tests pass and coverage >80%
+
+### Task 2.4: Conductor - User Manual Verification 'Phase 2' (Protocol in workflow.md)
+
+---
+
+## Phase 3: Inbox Support
+
+### Task 3.1: Implement Inbox ID resolution (AC-007)
+- [ ] Write failing tests for Inbox project resolution
+- [ ] Implement V2 batch endpoint call to get Inbox ID
+- [ ] Cache Inbox ID after first resolution
+- [ ] Integrate with `list_tasks(project_name="Inbox")`
+- [ ] Verify tests pass and coverage >80%
+
+### Task 3.2: Conductor - User Manual Verification 'Phase 3' (Protocol in workflow.md)
+
+---
+
+## Phase 4: Tags
+
+### Task 4.1: Implement list tags (AC-008)
+- [ ] Write failing tests for `list_tags()`
+- [ ] Implement V2 endpoint call to `/api/v2/batch/tag`
+- [ ] Implement as MCP tool
+- [ ] Verify tests pass and coverage >80%
+
+### Task 4.2: Implement add tag (AC-009)
+- [ ] Write failing tests for `add_tag(task_title, tag_name)`
+- [ ] Implement V2 endpoint call to add tag to task
+- [ ] Implement as MCP tool
+- [ ] Verify tests pass and coverage >80%
+
+### Task 4.3: Implement remove tag (AC-010)
+- [ ] Write failing tests for `remove_tag(task_title, tag_name)`
+- [ ] Implement V2 endpoint call to remove tag from task
+- [ ] Implement as MCP tool
+- [ ] Verify tests pass and coverage >80%
+
+### Task 4.4: Conductor - User Manual Verification 'Phase 4' (Protocol in workflow.md)
+
+---
+
+## Phase 5: Search
+
+### Task 5.1: Implement search tasks (AC-011)
+- [ ] Write failing tests for `search_tasks(query)`
+- [ ] Implement V2 search endpoint call
+- [ ] Implement as MCP tool
+- [ ] Verify tests pass and coverage >80%
+
+### Task 5.2: Conductor - User Manual Verification 'Phase 5' (Protocol in workflow.md)
+
+---
+
+## Phase 6: Compatibility & Documentation
+
+### Task 6.1: Verify V1 compatibility (AC-012)
+- [ ] Run full test suite to ensure no regressions
+- [ ] Test all existing V1 tools manually
+- [ ] Document any behavioral changes
+
+### Task 6.2: Update documentation
+- [ ] Update README with V2 features and configuration
+- [ ] Document which features require V2 credentials
+- [ ] Add migration guide from cronjob-ticktick
+
+### Task 6.3: Conductor - User Manual Verification 'Phase 6' (Protocol in workflow.md)
