@@ -5,6 +5,7 @@ A robust MCP server for TickTick based on the `ticktick-py` library.
 ## Features
 
 - **Full task management**: Create, list, update, complete, and delete tasks
+- **Advanced filtering**: Filter tasks by priority, due date, and status
 - **Reminders**: Set multiple reminders with RFC 5545 trigger format
 - **Subtasks**: Create and complete checklist items within tasks
 - **Date/time support**: Separate start and due dates with optional times
@@ -22,7 +23,7 @@ A robust MCP server for TickTick based on the `ticktick-py` library.
 | Tool | Description |
 |------|-------------|
 | `create_task` | Create a new task with optional reminders, subtasks, dates, timezone |
-| `list_tasks` | List all tasks or filter by project |
+| `list_tasks` | List tasks with optional filters (project, priority, due, status) |
 | `get_task` | Retrieve a single task by ID |
 | `update_task` | Update task properties (title, dates, reminders, subtasks, etc.) |
 | `complete_task` | Mark a task as complete |
@@ -56,6 +57,43 @@ A robust MCP server for TickTick based on the `ticktick-py` library.
 - `exact` - Title must match exactly (case-insensitive)
 - `partial` - Title contains search term (default)
 - `fuzzy` - Allows typos using Levenshtein distance
+
+### Filtering Tasks
+
+The `list_tasks` tool supports advanced filtering with combinable parameters:
+
+**Priority filter** (`priority`):
+- `high` - Priority 5 tasks
+- `medium` - Priority 3 tasks
+- `low` - Priority 1 tasks
+- `none` - Priority 0 tasks (no priority set)
+
+**Due date filter** (`due`):
+- `today` - Tasks due today
+- `tomorrow` - Tasks due tomorrow
+- `this_week` - Tasks due within the next 7 days
+- `overdue` - Tasks past their due date
+- `upcoming` - Tasks with any future due date
+
+**Status filter** (`status`):
+- `active` - Active/incomplete tasks (default)
+- `completed` - Completed tasks only
+- `all` - All tasks regardless of status
+
+**Examples:**
+```
+# High priority tasks due today
+list_tasks(priority="high", due="today")
+
+# All overdue tasks
+list_tasks(due="overdue")
+
+# Completed tasks in a specific project
+list_tasks(project_name="Work", status="completed")
+
+# Medium priority tasks due this week
+list_tasks(priority="medium", due="this_week")
+```
 
 ### Limitations (Open API v1)
 

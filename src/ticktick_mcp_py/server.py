@@ -119,13 +119,29 @@ async def list_tasks(
     status: Optional[str] = None,
 ) -> str:
     """
-    Lists all tasks, optionally filtered by project name.
+    Lists all tasks, optionally filtered by project, priority, due date, and status.
 
     Args:
-        project_name: Optional name of project to filter tasks by. If not provided, returns all tasks.
-        priority: Filter by priority level (high, medium, low, none)
-        due: Filter by due date (today, tomorrow, this_week, overdue, upcoming)
-        status: Filter by status (active, completed, all). Default: active
+        project_name: Optional name of project to filter tasks by. If not provided,
+            returns tasks from all projects.
+        priority: Filter by priority level:
+            - "high" (priority 5)
+            - "medium" (priority 3)
+            - "low" (priority 1)
+            - "none" (priority 0)
+        due: Filter by due date:
+            - "today" - due today
+            - "tomorrow" - due tomorrow
+            - "this_week" - due within 7 days
+            - "overdue" - past due date
+            - "upcoming" - any future due date
+        status: Filter by completion status:
+            - "active" - incomplete tasks (default)
+            - "completed" - completed tasks only
+            - "all" - all tasks regardless of status
+
+    Filters can be combined (e.g., priority="high", due="today" returns
+    high priority tasks due today).
     """
     try:
         client = await get_client()
