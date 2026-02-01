@@ -1,6 +1,6 @@
 # Plan: V2 API Support
 
-## Phase 1: V2 Authentication Infrastructure
+## Phase 1: V2 Authentication Infrastructure [checkpoint: 17022d9]
 
 ### Task 1.1: Add V2 environment variables (AC-001) [eb33fa6]
 - [x] Update `.env.example` with `TICKTICK_USERNAME` and `TICKTICK_PASSWORD`
@@ -20,7 +20,10 @@
 - [x] Implement `_v2_not_configured_response()` helper
 - [x] Verify tests pass and coverage >80%
 
-### Task 1.4: Conductor - User Manual Verification 'Phase 1' (Protocol in workflow.md)
+### Task 1.4: Conductor - User Manual Verification 'Phase 1' (Protocol in workflow.md) [17022d9]
+- [x] Automated tests passed (250/250, 88% coverage)
+- [x] Manual verification completed
+- [x] User confirmed: "ja"
 
 ---
 
