@@ -26,10 +26,10 @@ This file tracks all major tracks for the project. Each track has its own detail
 
 ---
 
-## [ ] Track: Advanced Filtering
+## [~] Track: Advanced Filtering
 *Link: [./tracks/advanced-filtering_20260131/](./tracks/advanced-filtering_20260131/)*
 
-**Status:** New
+**Status:** In Progress
 - Filter nach Priorität (high, medium, low, none)
 - Filter nach Datum (today, tomorrow, this_week, overdue)
 - Filter nach Status (active, completed)
