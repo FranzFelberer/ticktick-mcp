@@ -532,3 +532,88 @@ class TestV2CompletedTasks:
             tasks = await client.list_completed_tasks()
 
             assert tasks == []
+
+
+class TestV2UpdateCompletedTask:
+    """Tests for V2 API update completed task (AC-005)."""
+
+    @pytest.mark.asyncio
+    async def test_update_completed_task_calls_v2_endpoint(self):
+        """AC-005: update_completed_task POSTs to V2 task endpoint."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        client = AsyncTickTickClient(access_token="test_token")
+        client._v2_token = "fake_token"
+
+        with patch.object(client, "_v2_request", new_callable=AsyncMock) as mock_request:
+            mock_request.return_value = {"id": "task123", "title": "Updated Task"}
+
+            result = await client.update_completed_task(
+                task_id="task123",
+                project_id="proj1",
+                title="Updated Task",
+            )
+
+            assert result is not None
+            assert result["title"] == "Updated Task"
+            mock_request.assert_called_once()
+            call_args = mock_request.call_args
+            assert call_args[0][0] == "POST"
+            assert "task/task123" in call_args[0][1]
+
+    @pytest.mark.asyncio
+    async def test_update_completed_task_sets_completed_time(self):
+        """AC-005: update_completed_task can update completedTime."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        client = AsyncTickTickClient(access_token="test_token")
+        client._v2_token = "fake_token"
+
+        with patch.object(client, "_v2_request", new_callable=AsyncMock) as mock_request:
+            mock_request.return_value = {"id": "task123"}
+
+            await client.update_completed_task(
+                task_id="task123",
+                project_id="proj1",
+                completed_time="2020-01-01T00:00:00+0000",
+            )
+
+            call_args = mock_request.call_args
+            json_payload = call_args[1]["json"]
+            assert json_payload["completedTime"] == "2020-01-01T00:00:00+0000"
+
+    @pytest.mark.asyncio
+    async def test_update_completed_task_returns_none_without_v2(self):
+        """AC-005: update_completed_task returns None without V2 credentials."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        with patch.dict(os.environ, {}, clear=True):
+            client = AsyncTickTickClient(access_token="test_token")
+            result = await client.update_completed_task(
+                task_id="task123",
+                project_id="proj1",
+                title="Test",
+            )
+
+            assert result is None
+
+    @pytest.mark.asyncio
+    async def test_update_completed_task_preserves_status_completed(self):
+        """AC-005: update_completed_task preserves status=2 (completed)."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        client = AsyncTickTickClient(access_token="test_token")
+        client._v2_token = "fake_token"
+
+        with patch.object(client, "_v2_request", new_callable=AsyncMock) as mock_request:
+            mock_request.return_value = {"id": "task123"}
+
+            await client.update_completed_task(
+                task_id="task123",
+                project_id="proj1",
+                title="Test",
+            )
+
+            call_args = mock_request.call_args
+            json_payload = call_args[1]["json"]
+            assert json_payload["status"] == 2

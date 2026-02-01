@@ -389,6 +389,50 @@ class AsyncTickTickClient:
 
         return tasks
 
+    async def update_completed_task(
+        self,
+        task_id: str,
+        project_id: str,
+        title: Optional[str] = None,
+        completed_time: Optional[str] = None,
+        content: Optional[str] = None,
+        priority: Optional[int] = None,
+    ) -> Optional[Dict[str, Any]]:
+        """Update a completed task via V2 API (AC-005).
+
+        Args:
+            task_id: The task ID
+            project_id: The project ID
+            title: New title (optional)
+            completed_time: New completion timestamp (optional)
+            content: New content/description (optional)
+            priority: New priority (optional)
+
+        Returns:
+            Updated task dictionary, or None if V2 not available.
+        """
+        if not await self._ensure_v2_session():
+            return None
+
+        # Build payload with required fields
+        payload: Dict[str, Any] = {
+            "id": task_id,
+            "projectId": project_id,
+            "status": 2,  # Keep task completed
+        }
+
+        # Add optional fields if provided
+        if title is not None:
+            payload["title"] = title
+        if completed_time is not None:
+            payload["completedTime"] = completed_time
+        if content is not None:
+            payload["content"] = content
+        if priority is not None:
+            payload["priority"] = priority
+
+        return await self._v2_request("POST", f"/task/{task_id}", json=payload)
+
 
 async def get_client() -> AsyncTickTickClient:
     """Get or create the singleton AsyncTickTickClient instance (AC-002).

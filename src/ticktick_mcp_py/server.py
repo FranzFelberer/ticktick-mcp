@@ -636,6 +636,60 @@ async def complete_subtask(
 
 
 @mcp.tool()
+async def update_completed_task(
+    task_id: str,
+    project_name: str,
+    new_title: Optional[str] = None,
+    new_completed_time: Optional[str] = None,
+    new_content: Optional[str] = None,
+    new_priority: Optional[int] = None,
+) -> str:
+    """
+    Updates an existing completed task (V2 API required).
+
+    This tool allows modifying completed tasks, including their completedTime
+    which affects sort order in the TickTick UI.
+
+    Args:
+        task_id: The ID of the completed task to update
+        project_name: Name of the project containing the task
+        new_title: New title for the task (optional)
+        new_completed_time: New completion timestamp in format YYYY-MM-DDTHH:MM:SS+0000 (optional)
+        new_content: New description/content (optional)
+        new_priority: New priority level 0-5 (optional)
+    """
+    try:
+        client = await get_client()
+
+        # Find project ID
+        projects = await client.list_projects()
+        project = next(
+            (p for p in projects if p["name"].lower() == project_name.lower()), None
+        )
+
+        if not project:
+            available_projects = ", ".join([p["name"] for p in projects])
+            return f"Project '{project_name}' not found. Available projects: {available_projects}"
+
+        # Update via V2 API
+        result = await client.update_completed_task(
+            task_id=task_id,
+            project_id=project["id"],
+            title=new_title,
+            completed_time=new_completed_time,
+            content=new_content,
+            priority=new_priority,
+        )
+
+        if result is None:
+            return client.v2_not_configured_message("update completed task")
+
+        return f"Completed task updated: {task_id}"
+    except Exception as e:
+        return format_api_error(e)
+
+
+@mcp.tool()
 async def complete_task(
     task_title: str,
     project_name: str,
