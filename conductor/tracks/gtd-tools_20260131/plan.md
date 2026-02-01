@@ -1,6 +1,6 @@
 # Plan: GTD Tools
 
-## Phase 1: GTD-Modul und Basis-Tools
+## Phase 1: GTD-Modul und Basis-Tools [checkpoint: 982e7a6]
 
 ### Task 1.1: GTD-Modul erstellen (AC-006) ✓
 - [x] Write failing tests für GTD-Klassifizierung (37 tests)
@@ -19,7 +19,10 @@
 - [x] Formatierte Ausgabe mit Priorität und Datum
 - [x] Tests verifizieren (220 total, 88% coverage)
 
-### Task 1.3: Conductor - User Manual Verification 'Phase 1' (Protocol in workflow.md)
+### Task 1.3: Conductor - User Manual Verification 'Phase 1' (Protocol in workflow.md) ✓
+- [x] Automated tests passed (220/220)
+- [x] Coverage >80% (88% total, gtd.py 88%)
+- [x] User confirmed: "yes"
 
 ---
 
