@@ -1657,3 +1657,147 @@ class TestGTDTools:
         result = await gtd_get_next_tasks()
 
         assert "no" in result.lower() or "empty" in result.lower() or "0" in result
+
+    # === get_weekly_review Tests (AC-003, AC-005) ===
+
+    @pytest.mark.asyncio
+    async def test_get_weekly_review_returns_grouped_output(self, mock_client):
+        """AC-003: get_weekly_review returns tasks grouped by date category."""
+        from ticktick_mcp_py.server import gtd_get_weekly_review
+
+        result = await gtd_get_weekly_review()
+
+        # Should have group headers
+        assert "overdue" in result.lower()
+        assert "today" in result.lower()
+        assert "this week" in result.lower() or "week" in result.lower()
+
+    @pytest.mark.asyncio
+    async def test_get_weekly_review_shows_overdue(self, mock_client):
+        """AC-003: get_weekly_review shows overdue tasks."""
+        from ticktick_mcp_py.server import gtd_get_weekly_review
+
+        result = await gtd_get_weekly_review()
+
+        assert "Overdue task" in result
+
+    @pytest.mark.asyncio
+    async def test_get_weekly_review_shows_today(self, mock_client):
+        """AC-003: get_weekly_review shows tasks due today."""
+        from ticktick_mcp_py.server import gtd_get_weekly_review
+
+        result = await gtd_get_weekly_review()
+
+        assert "Due today task" in result
+
+    @pytest.mark.asyncio
+    async def test_get_weekly_review_shows_this_week(self, mock_client):
+        """AC-003: get_weekly_review shows tasks due this week."""
+        from ticktick_mcp_py.server import gtd_get_weekly_review
+
+        result = await gtd_get_weekly_review()
+
+        # Should show tomorrow and this week tasks
+        assert "Due tomorrow task" in result or "This week task" in result
+
+    @pytest.mark.asyncio
+    async def test_get_weekly_review_shows_no_date(self, mock_client):
+        """AC-003: get_weekly_review shows tasks with no date."""
+        from ticktick_mcp_py.server import gtd_get_weekly_review
+
+        result = await gtd_get_weekly_review()
+
+        assert "Someday idea" in result or "no date" in result.lower()
+
+    @pytest.mark.asyncio
+    async def test_get_weekly_review_excludes_completed(self, mock_client):
+        """AC-003: get_weekly_review excludes completed tasks."""
+        from ticktick_mcp_py.server import gtd_get_weekly_review
+
+        result = await gtd_get_weekly_review()
+
+        assert "Completed task" not in result
+
+    @pytest.mark.asyncio
+    async def test_get_weekly_review_shows_summary(self, mock_client):
+        """AC-005: get_weekly_review shows summary with counts."""
+        from ticktick_mcp_py.server import gtd_get_weekly_review
+
+        result = await gtd_get_weekly_review()
+
+        # Should show counts in header or summary
+        assert any(char.isdigit() for char in result)
+
+    # === get_someday_tasks Tests (AC-004) ===
+
+    @pytest.mark.asyncio
+    async def test_get_someday_tasks_returns_someday(self, mock_client):
+        """AC-004: get_someday_tasks returns tasks with no dates."""
+        from ticktick_mcp_py.server import gtd_get_someday_tasks
+
+        result = await gtd_get_someday_tasks()
+
+        assert "Someday idea" in result
+        assert "Low priority someday" in result
+
+    @pytest.mark.asyncio
+    async def test_get_someday_tasks_excludes_dated(self, mock_client):
+        """AC-004: get_someday_tasks excludes tasks with dates."""
+        from ticktick_mcp_py.server import gtd_get_someday_tasks
+
+        result = await gtd_get_someday_tasks()
+
+        assert "Due today task" not in result
+        assert "Due tomorrow task" not in result
+        assert "Overdue task" not in result
+
+    @pytest.mark.asyncio
+    async def test_get_someday_tasks_excludes_high_priority(self, mock_client):
+        """AC-004: get_someday_tasks excludes high priority tasks (they're engaged)."""
+        from ticktick_mcp_py.server import gtd_get_someday_tasks
+
+        result = await gtd_get_someday_tasks()
+
+        assert "Urgent high priority" not in result
+
+    @pytest.mark.asyncio
+    async def test_get_someday_tasks_excludes_medium_priority(self, mock_client):
+        """AC-004: get_someday_tasks excludes medium priority tasks (they're next)."""
+        from ticktick_mcp_py.server import gtd_get_someday_tasks
+
+        result = await gtd_get_someday_tasks()
+
+        assert "Medium priority task" not in result
+
+    @pytest.mark.asyncio
+    async def test_get_someday_tasks_excludes_completed(self, mock_client):
+        """AC-004: get_someday_tasks excludes completed tasks."""
+        from ticktick_mcp_py.server import gtd_get_someday_tasks
+
+        result = await gtd_get_someday_tasks()
+
+        assert "Completed task" not in result
+
+    @pytest.mark.asyncio
+    async def test_get_someday_tasks_grouped_by_project(self, mock_client):
+        """AC-004: get_someday_tasks groups tasks by project."""
+        from ticktick_mcp_py.server import gtd_get_someday_tasks
+
+        result = await gtd_get_someday_tasks()
+
+        # Should show project names
+        assert "Work" in result or "Personal" in result
+
+    @pytest.mark.asyncio
+    async def test_get_someday_tasks_empty_returns_message(self, mock_client):
+        """AC-004: When no someday tasks, returns appropriate message."""
+        from ticktick_mcp_py.server import gtd_get_someday_tasks
+
+        # Set up tasks with no someday items
+        mock_client.list_tasks.return_value = [
+            {"id": "1", "title": "High priority", "priority": 5, "status": 0, "dueDate": None, "startDate": None, "projectId": "project123"},
+        ]
+
+        result = await gtd_get_someday_tasks()
+
+        assert "no" in result.lower() or "empty" in result.lower() or "0" in result

@@ -28,18 +28,18 @@
 
 ## Phase 2: Weekly Review und Someday
 
-### Task 2.1: Weekly Review Tool (AC-003, AC-005)
-- [ ] Write failing tests für get_weekly_review
-- [ ] `get_weekly_review()` MCP-Tool implementieren
-- [ ] Gruppierte Ausgabe: Overdue → Today → This Week → No Date
-- [ ] Zusammenfassung mit Anzahl pro Gruppe
-- [ ] Tests verifizieren
+### Task 2.1: Weekly Review Tool (AC-003, AC-005) ✓
+- [x] Write failing tests für get_weekly_review (7 tests)
+- [x] `gtd_get_weekly_review()` MCP-Tool implementieren
+- [x] Gruppierte Ausgabe: Overdue → Today → This Week → No Date
+- [x] Zusammenfassung mit Anzahl pro Gruppe
+- [x] Tests verifizieren
 
-### Task 2.2: Someday Tool (AC-004)
-- [ ] Write failing tests für get_someday_tasks
-- [ ] `get_someday_tasks()` MCP-Tool implementieren
-- [ ] Formatierte Ausgabe nach Projekt gruppiert
-- [ ] Tests verifizieren und Coverage >80%
+### Task 2.2: Someday Tool (AC-004) ✓
+- [x] Write failing tests für get_someday_tasks (7 tests)
+- [x] `gtd_get_someday_tasks()` MCP-Tool implementieren
+- [x] Formatierte Ausgabe nach Projekt gruppiert
+- [x] Tests verifizieren und Coverage >80% (88% achieved)
 
 ### Task 2.3: Conductor - User Manual Verification 'Phase 2' (Protocol in workflow.md)
 

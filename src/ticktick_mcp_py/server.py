@@ -820,6 +820,117 @@ async def gtd_get_next_tasks() -> str:
         return format_api_error(e)
 
 
+@mcp.tool()
+async def gtd_get_weekly_review() -> str:
+    """
+    Get a weekly review overview of all tasks (GTD "Weekly Review").
+
+    Returns tasks grouped by urgency:
+    - Overdue: Tasks past their due date
+    - Today: Tasks due today
+    - This Week: Tasks due within the next 7 days
+    - No Date: Tasks without any due date
+
+    Use this for your weekly planning session to review and organize tasks.
+    """
+    try:
+        client = await get_client()
+        tasks = await client.list_tasks(None)  # Get all tasks
+
+        if not tasks:
+            return "No tasks found."
+
+        groups = classify_for_weekly_review(tasks)
+
+        result = ["📊 Weekly Review", ""]
+
+        # Summary
+        total = len(groups.overdue) + len(groups.today) + len(groups.this_week) + len(groups.no_date)
+        result.append(f"Total active tasks: {total}")
+        result.append(f"  • Overdue: {len(groups.overdue)}")
+        result.append(f"  • Today: {len(groups.today)}")
+        result.append(f"  • This Week: {len(groups.this_week)}")
+        result.append(f"  • No Date: {len(groups.no_date)}")
+        result.append("")
+
+        # Overdue section
+        if groups.overdue:
+            result.append(f"🔴 OVERDUE ({len(groups.overdue)})")
+            for task in groups.overdue:
+                result.append(_format_task_line(task))
+            result.append("")
+
+        # Today section
+        if groups.today:
+            result.append(f"🟡 TODAY ({len(groups.today)})")
+            for task in groups.today:
+                result.append(_format_task_line(task))
+            result.append("")
+
+        # This Week section
+        if groups.this_week:
+            result.append(f"🟢 THIS WEEK ({len(groups.this_week)})")
+            for task in groups.this_week:
+                result.append(_format_task_line(task))
+            result.append("")
+
+        # No Date section
+        if groups.no_date:
+            result.append(f"⚪ NO DATE ({len(groups.no_date)})")
+            for task in groups.no_date:
+                result.append(_format_task_line(task))
+
+        return "\n".join(result)
+    except Exception as e:
+        return format_api_error(e)
+
+
+@mcp.tool()
+async def gtd_get_someday_tasks() -> str:
+    """
+    Get tasks for "someday/maybe" (GTD "Someday" list).
+
+    Returns tasks that:
+    - Have no start date AND no due date
+    - Are not high priority (engaged) or medium priority (next)
+
+    These are ideas and tasks without time pressure, grouped by project.
+    Review periodically to decide if they should become active.
+    """
+    try:
+        client = await get_client()
+        tasks = await client.list_tasks(None)  # Get all tasks
+
+        if not tasks:
+            return "No tasks found."
+
+        # Filter to someday tasks
+        someday_tasks = [t for t in tasks if is_someday(t)]
+
+        if not someday_tasks:
+            return "💭 Someday/Maybe (0)\n\nNo someday tasks. All tasks have dates or priorities."
+
+        # Group by project
+        by_project: Dict[str, List[Dict[str, Any]]] = {}
+        for task in someday_tasks:
+            project_name = task.get("_project_name", "Unknown Project")
+            if project_name not in by_project:
+                by_project[project_name] = []
+            by_project[project_name].append(task)
+
+        result = [f"💭 Someday/Maybe ({len(someday_tasks)})", ""]
+
+        for project_name, project_tasks in sorted(by_project.items()):
+            result.append(f"📁 {project_name} ({len(project_tasks)})")
+            for task in project_tasks:
+                result.append(_format_task_line(task))
+            result.append("")
+
+        return "\n".join(result)
+    except Exception as e:
+        return format_api_error(e)
+
+
 def main():
     mcp.run()
 

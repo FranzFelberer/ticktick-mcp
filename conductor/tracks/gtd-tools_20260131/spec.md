@@ -14,13 +14,13 @@ Produktivitäts-Enthusiasten nutzen oft die "Getting Things Done" (GTD) Methodik
 
 ## Acceptance Criteria
 
-- [ ] **AC-001**: Neues Tool `get_engaged_tasks()` - High priority ODER (due today ODER overdue)
-- [ ] **AC-002**: Neues Tool `get_next_tasks()` - Medium priority ODER due tomorrow
-- [ ] **AC-003**: Neues Tool `get_weekly_review()` - Alle Tasks gruppiert nach: Overdue, Today, This Week, No Date
-- [ ] **AC-004**: Neues Tool `get_someday_tasks()` - Tasks ohne Start- und Due-Date
-- [ ] **AC-005**: Alle GTD-Tools haben aussagekräftige, formatierte Ausgabe
-- [ ] **AC-006**: GTD-Logik ist in separatem Modul `gtd.py` implementiert
-- [ ] **AC-007**: Alle Tools haben Unit-Tests mit >80% Coverage
+- [x] **AC-001**: Neues Tool `gtd_get_engaged_tasks()` - High priority ODER (due today ODER overdue)
+- [x] **AC-002**: Neues Tool `gtd_get_next_tasks()` - Medium priority ODER due tomorrow
+- [x] **AC-003**: Neues Tool `gtd_get_weekly_review()` - Alle Tasks gruppiert nach: Overdue, Today, This Week, No Date
+- [x] **AC-004**: Neues Tool `gtd_get_someday_tasks()` - Tasks ohne Start- und Due-Date
+- [x] **AC-005**: Alle GTD-Tools haben aussagekräftige, formatierte Ausgabe
+- [x] **AC-006**: GTD-Logik ist in separatem Modul `gtd.py` implementiert
+- [x] **AC-007**: Alle Tools haben Unit-Tests mit >80% Coverage (88% overall)
 - [ ] **AC-008**: Dokumentation in README mit GTD-Workflow-Beispielen
 
 ## Out of Scope
