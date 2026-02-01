@@ -1,6 +1,6 @@
 # Plan: Advanced Filtering
 
-## Phase 1: Filter-Infrastruktur
+## Phase 1: Filter-Infrastruktur [checkpoint: 4738b5f]
 
 ### Task 1.1: Filter-Modul erstellen (AC-006) ✓
 - [x] Write failing tests für Filter-Funktionen
@@ -11,7 +11,10 @@
 - [x] `apply_filters(tasks, **filters)` Kombinator implementieren
 - [x] Tests verifizieren und Coverage >80% (89% achieved)
 
-### Task 1.2: Conductor - User Manual Verification 'Phase 1' (Protocol in workflow.md)
+### Task 1.2: Conductor - User Manual Verification 'Phase 1' (Protocol in workflow.md) ✓
+- [x] Automated tests passed (153/153)
+- [x] Coverage >80% (88% total, filters.py 89%)
+- [x] User confirmed: "yes"
 
 ---
 
