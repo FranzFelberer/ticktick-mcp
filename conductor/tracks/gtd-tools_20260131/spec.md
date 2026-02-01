@@ -21,7 +21,7 @@ Produktivitäts-Enthusiasten nutzen oft die "Getting Things Done" (GTD) Methodik
 - [x] **AC-005**: Alle GTD-Tools haben aussagekräftige, formatierte Ausgabe
 - [x] **AC-006**: GTD-Logik ist in separatem Modul `gtd.py` implementiert
 - [x] **AC-007**: Alle Tools haben Unit-Tests mit >80% Coverage (88% overall)
-- [ ] **AC-008**: Dokumentation in README mit GTD-Workflow-Beispielen
+- [x] **AC-008**: Dokumentation in README mit GTD-Workflow-Beispielen
 
 ## Out of Scope
 
@@ -34,5 +34,5 @@ Produktivitäts-Enthusiasten nutzen oft die "Getting Things Done" (GTD) Methodik
 
 - **Created**: 2026-01-31
 - **Approved**: 2026-01-31
-- **Implemented**: pending
+- **Implemented**: 2026-02-01
 - **Verified**: pending

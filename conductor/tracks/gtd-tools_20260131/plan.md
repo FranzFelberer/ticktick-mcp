@@ -50,10 +50,10 @@
 
 ## Phase 3: Dokumentation
 
-### Task 3.1: README und Docstrings aktualisieren (AC-007, AC-008)
-- [ ] Docstrings für alle GTD-Tools
-- [ ] README.md mit GTD-Workflow-Sektion erweitern
-- [ ] Beispiel: Täglicher GTD-Workflow mit den Tools
-- [ ] Coverage-Report generieren (>80%)
+### Task 3.1: README und Docstrings aktualisieren (AC-007, AC-008) ✓
+- [x] Docstrings für alle GTD-Tools (in server.py)
+- [x] README.md mit GTD-Workflow-Sektion erweitern
+- [x] Beispiel: Täglicher GTD-Workflow mit den Tools
+- [x] Coverage-Report generieren (88% >80%)
 
 ### Task 3.2: Conductor - User Manual Verification 'Phase 3' (Protocol in workflow.md)

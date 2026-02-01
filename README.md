@@ -42,6 +42,37 @@ A robust MCP server for TickTick based on the `ticktick-py` library.
 |------|-------------|
 | `list_projects` | List all projects/lists |
 
+### GTD (Getting Things Done) Tools
+
+Dedicated tools for GTD productivity workflows:
+
+| Tool | Description |
+|------|-------------|
+| `gtd_get_engaged_tasks` | Tasks needing immediate attention (high priority, due today, or overdue) |
+| `gtd_get_next_tasks` | Tasks for your next work session (medium priority or due tomorrow) |
+| `gtd_get_weekly_review` | All tasks grouped by urgency for weekly planning |
+| `gtd_get_someday_tasks` | Tasks without dates or priority (ideas for later) |
+
+**GTD Workflow Example:**
+
+```
+# Morning: Check what needs attention NOW
+gtd_get_engaged_tasks()
+# Shows: High priority tasks, tasks due today, overdue tasks
+
+# After clearing engaged items: What's next?
+gtd_get_next_tasks()
+# Shows: Medium priority tasks, tasks due tomorrow
+
+# Weekly planning session
+gtd_get_weekly_review()
+# Shows: Overdue (0) / Today (3) / This Week (5) / No Date (12)
+
+# Periodically review ideas
+gtd_get_someday_tasks()
+# Shows: Tasks without dates, grouped by project
+```
+
 ### Common Parameters
 
 **Dates:** Use `YYYY-MM-DD` for all-day tasks or `YYYY-MM-DDTHH:MM:SS` for specific times.
