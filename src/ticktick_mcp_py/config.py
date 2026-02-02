@@ -13,7 +13,10 @@ from typing import Tuple
 try:
     from dotenv import load_dotenv
 
-    load_dotenv()
+    # Load from project root (3 levels up from this file)
+    project_root = Path(__file__).parent.parent.parent
+    env_file = project_root / ".env"
+    load_dotenv(env_file)
 except ImportError:
     pass
 

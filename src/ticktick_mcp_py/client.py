@@ -593,7 +593,8 @@ class AsyncTickTickClient:
         if self._inbox_id:
             return self._inbox_id
 
-        result = await self._v2_request("GET", "/batch/check", params={"checkPoint": 0})
+        # Use /batch/check/0 (checkpoint in path, not query param)
+        result = await self._v2_request("GET", "/batch/check/0")
 
         if result is None:
             return None
