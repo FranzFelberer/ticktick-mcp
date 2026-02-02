@@ -156,18 +156,27 @@ async def list_tasks(
         projects = await client.list_projects()
         project_map = {p["id"]: p["name"] for p in projects}
 
-        # If project name is provided, find the project ID
-        project_id = None
-        if project_name:
-            project = next(
-                (p for p in projects if p["name"].lower() == project_name.lower()), None
-            )
+        # Handle special "Inbox" project via V2 API (AC-007)
+        is_inbox = project_name and project_name.lower() == "inbox"
+        if is_inbox:
+            inbox_id = await client.get_inbox_id()
+            if inbox_id is None:
+                return client.v2_not_configured_message("Inbox access")
+            project_id = inbox_id
+            project_map[inbox_id] = "Inbox"
+        else:
+            # If project name is provided, find the project ID
+            project_id = None
+            if project_name:
+                project = next(
+                    (p for p in projects if p["name"].lower() == project_name.lower()), None
+                )
 
-            if not project:
-                available_projects = ", ".join([p["name"] for p in projects])
-                return f"Project '{project_name}' not found. Available projects: {available_projects}"
+                if not project:
+                    available_projects = ", ".join([p["name"] for p in projects])
+                    return f"Project '{project_name}' not found. Available projects: {available_projects}"
 
-            project_id = project["id"]
+                project_id = project["id"]
 
         # Handle completed tasks via V2 API (AC-004)
         if status == "completed":

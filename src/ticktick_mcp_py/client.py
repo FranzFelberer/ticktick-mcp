@@ -63,6 +63,9 @@ class AsyncTickTickClient:
         self._v2_token: Optional[str] = None
         self._v2_client: Optional[httpx.AsyncClient] = None
 
+        # Inbox ID cache (AC-007)
+        self._inbox_id: Optional[str] = None
+
     async def _get_http_client(self) -> httpx.AsyncClient:
         """Get or create the httpx AsyncClient."""
         if self._http_client is None:
@@ -575,6 +578,46 @@ class AsyncTickTickClient:
             "updated": updated,
             "message": f"Sorted {updated} of {len(tasks)} tasks"
         }
+
+    # ========== V2 Inbox Support (AC-007) ==========
+
+    async def get_inbox_id(self) -> Optional[str]:
+        """Get the Inbox project ID via V2 batch endpoint (AC-007).
+
+        The Inbox is a special project that doesn't appear in V1 project list.
+        Its ID is obtained from the V2 batch/check endpoint.
+
+        Returns:
+            Inbox project ID, or None if V2 not available.
+        """
+        if self._inbox_id:
+            return self._inbox_id
+
+        result = await self._v2_request("GET", "/batch/check", params={"checkPoint": 0})
+
+        if result is None:
+            return None
+
+        inbox_id = result.get("inboxId")
+        if inbox_id:
+            self._inbox_id = inbox_id
+
+        return inbox_id
+
+    async def list_inbox_tasks(self) -> List[Dict[str, Any]]:
+        """Get all tasks from the Inbox project (AC-007).
+
+        Returns:
+            List of inbox tasks, empty list if V2 not available.
+        """
+        inbox_id = await self.get_inbox_id()
+
+        if inbox_id is None:
+            return []
+
+        # Use V1 API with resolved Inbox ID
+        data = await self._request("GET", f"/project/{inbox_id}/data")
+        return data.get("tasks", [])
 
 
 async def get_client() -> AsyncTickTickClient:

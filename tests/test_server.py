@@ -1494,6 +1494,98 @@ class TestListTasksFiltering:
         assert "no task" in result.lower() or len(result.strip().split("\n")) <= 2
 
 
+class TestInboxSupport:
+    """Test suite for Inbox support via V2 API (AC-007)."""
+
+    @pytest.fixture
+    def mock_client(self):
+        """Create a mock async TickTick client with Inbox support."""
+        with mock.patch(
+            "ticktick_mcp_py.server.get_client", new_callable=AsyncMock
+        ) as mock_get_client:
+            client = AsyncMock()
+            mock_get_client.return_value = client
+
+            # Setup default projects (Inbox is NOT in V1 project list)
+            client.list_projects.return_value = [{"id": "project123", "name": "Privat"}]
+
+            # Inbox ID from V2 API
+            client.get_inbox_id.return_value = "inbox456"
+
+            # Inbox tasks from V1 API (using resolved inbox ID)
+            client.list_tasks.return_value = [
+                {"id": "1", "title": "Inbox Task 1", "priority": 0, "status": 0, "projectId": "inbox456"},
+                {"id": "2", "title": "Inbox Task 2", "priority": 3, "status": 0, "projectId": "inbox456"},
+            ]
+
+            yield client
+
+    @pytest.mark.asyncio
+    async def test_list_tasks_with_inbox_resolves_inbox_id(self, mock_client):
+        """AC-007: list_tasks(project_name='Inbox') calls get_inbox_id."""
+        from ticktick_mcp_py.server import list_tasks
+
+        result = await list_tasks(project_name="Inbox")
+
+        # Should have called get_inbox_id
+        mock_client.get_inbox_id.assert_called_once()
+        # Should return inbox tasks
+        assert "Inbox Task 1" in result
+
+    @pytest.mark.asyncio
+    async def test_list_tasks_inbox_case_insensitive(self, mock_client):
+        """AC-007: Inbox matching is case-insensitive."""
+        from ticktick_mcp_py.server import list_tasks
+
+        result = await list_tasks(project_name="inbox")  # lowercase
+        assert "Inbox Task 1" in result
+        mock_client.get_inbox_id.assert_called_once()
+
+    @pytest.mark.asyncio
+    async def test_list_tasks_inbox_without_v2_shows_error(self, mock_client):
+        """AC-007: Inbox without V2 credentials shows helpful message."""
+        from ticktick_mcp_py.server import list_tasks
+        from unittest.mock import MagicMock
+
+        # Simulate V2 not configured
+        mock_client.get_inbox_id.return_value = None
+        # v2_not_configured_message is a synchronous method
+        mock_client.v2_not_configured_message = MagicMock(
+            return_value="V2 API not configured - Inbox access requires V2 authentication"
+        )
+
+        result = await list_tasks(project_name="Inbox")
+
+        assert "V2" in result
+        assert "not configured" in result.lower() or "requires" in result.lower()
+
+    @pytest.mark.asyncio
+    async def test_list_tasks_inbox_with_filters(self, mock_client):
+        """AC-007: Inbox can be combined with other filters."""
+        from ticktick_mcp_py.server import list_tasks
+
+        result = await list_tasks(project_name="Inbox", priority="medium")
+
+        # Should apply priority filter to inbox tasks
+        assert "Inbox Task 2" in result  # Medium priority
+        # Note: Inbox Task 1 might still show depending on filter implementation
+
+    @pytest.mark.asyncio
+    async def test_list_tasks_non_inbox_not_affected(self, mock_client):
+        """AC-007: Regular projects still use V1 API lookup."""
+        from ticktick_mcp_py.server import list_tasks
+
+        mock_client.list_tasks.return_value = [
+            {"id": "1", "title": "Regular Task", "priority": 0, "status": 0, "projectId": "project123"},
+        ]
+
+        result = await list_tasks(project_name="Privat")
+
+        # Should NOT have called get_inbox_id for non-Inbox project
+        mock_client.get_inbox_id.assert_not_called()
+        assert "Regular Task" in result
+
+
 class TestGTDTools:
     """Test suite for GTD MCP tools (AC-001, AC-002, AC-003, AC-004, AC-005)."""
 

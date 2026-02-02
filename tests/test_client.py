@@ -708,3 +708,123 @@ class TestSortCompletedTasks:
 
                 # Should process tasks
                 assert result is not None
+
+
+class TestV2InboxSupport:
+    """Tests for V2 API Inbox support (AC-007)."""
+
+    @pytest.mark.asyncio
+    async def test_get_inbox_id_calls_v2_batch_endpoint(self):
+        """AC-007: get_inbox_id calls V2 batch/check endpoint."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        mock_batch_response = {
+            "inboxId": "inbox123",
+            "projectProfiles": [],
+        }
+
+        client = AsyncTickTickClient(access_token="test_token")
+        client._v2_token = "fake_token"
+
+        with patch.object(client, "_v2_request", new_callable=AsyncMock) as mock_request:
+            mock_request.return_value = mock_batch_response
+
+            inbox_id = await client.get_inbox_id()
+
+            assert inbox_id == "inbox123"
+            mock_request.assert_called_once()
+            call_args = mock_request.call_args
+            assert "batch/check" in call_args[0][1]
+
+    @pytest.mark.asyncio
+    async def test_get_inbox_id_caches_result(self):
+        """AC-007: Inbox ID is cached after first resolution."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        mock_batch_response = {
+            "inboxId": "inbox123",
+        }
+
+        client = AsyncTickTickClient(access_token="test_token")
+        client._v2_token = "fake_token"
+
+        with patch.object(client, "_v2_request", new_callable=AsyncMock) as mock_request:
+            mock_request.return_value = mock_batch_response
+
+            # First call - should make request
+            inbox_id1 = await client.get_inbox_id()
+            assert mock_request.call_count == 1
+
+            # Second call - should use cache
+            inbox_id2 = await client.get_inbox_id()
+            assert mock_request.call_count == 1  # No additional call
+
+            assert inbox_id1 == inbox_id2 == "inbox123"
+
+    @pytest.mark.asyncio
+    async def test_get_inbox_id_returns_none_without_v2(self):
+        """AC-007: get_inbox_id returns None without V2 credentials."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        with patch.dict(os.environ, {}, clear=True):
+            client = AsyncTickTickClient(access_token="test_token")
+            inbox_id = await client.get_inbox_id()
+
+            assert inbox_id is None
+
+    @pytest.mark.asyncio
+    async def test_list_inbox_tasks_uses_inbox_id(self):
+        """AC-007: list_inbox_tasks uses resolved Inbox ID."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        mock_tasks = [
+            {"id": "task1", "title": "Inbox Task", "projectId": "inbox123"},
+        ]
+
+        client = AsyncTickTickClient(access_token="test_token")
+        client._v2_token = "fake_token"
+        client._inbox_id = "inbox123"  # Pre-cached
+
+        with patch.object(client, "_request", new_callable=AsyncMock) as mock_request:
+            mock_request.return_value = {"tasks": mock_tasks}
+
+            tasks = await client.list_inbox_tasks()
+
+            assert len(tasks) == 1
+            assert tasks[0]["title"] == "Inbox Task"
+            mock_request.assert_called_once()
+            call_args = mock_request.call_args
+            assert "inbox123" in call_args[0][1]
+
+    @pytest.mark.asyncio
+    async def test_list_inbox_tasks_resolves_inbox_id_if_not_cached(self):
+        """AC-007: list_inbox_tasks resolves Inbox ID if not cached."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        mock_batch_response = {"inboxId": "inbox456"}
+        mock_tasks = [{"id": "task1", "title": "Inbox Task"}]
+
+        client = AsyncTickTickClient(access_token="test_token")
+        client._v2_token = "fake_token"
+
+        with patch.object(client, "_v2_request", new_callable=AsyncMock) as mock_v2:
+            with patch.object(client, "_request", new_callable=AsyncMock) as mock_v1:
+                mock_v2.return_value = mock_batch_response
+                mock_v1.return_value = {"tasks": mock_tasks}
+
+                tasks = await client.list_inbox_tasks()
+
+                # Should have called V2 to get inbox ID
+                assert mock_v2.called
+                assert "batch/check" in mock_v2.call_args[0][1]
+
+    @pytest.mark.asyncio
+    async def test_list_inbox_tasks_returns_empty_without_v2(self):
+        """AC-007: list_inbox_tasks returns empty list without V2 credentials."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        with patch.dict(os.environ, {}, clear=True):
+            client = AsyncTickTickClient(access_token="test_token")
+            tasks = await client.list_inbox_tasks()
+
+            assert tasks == []

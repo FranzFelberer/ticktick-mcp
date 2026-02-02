@@ -27,7 +27,7 @@
 
 ---
 
-## Phase 2: Completed Tasks
+## Phase 2: Completed Tasks [checkpoint: 132f2e5]
 
 ### Task 2.1: Implement list completed tasks (AC-004) [1466af3]
 - [x] Write failing tests for `list_tasks(status="completed")`
@@ -47,18 +47,21 @@
 - [x] Implement as MCP tool
 - [x] Verify tests pass and coverage >80%
 
-### Task 2.4: Conductor - User Manual Verification 'Phase 2' (Protocol in workflow.md)
+### Task 2.4: Conductor - User Manual Verification 'Phase 2' (Protocol in workflow.md) [132f2e5]
+- [x] Automated tests passed (262/262, 85% coverage)
+- [x] Manual verification completed
+- [x] User confirmed: "yes"
 
 ---
 
 ## Phase 3: Inbox Support
 
 ### Task 3.1: Implement Inbox ID resolution (AC-007)
-- [ ] Write failing tests for Inbox project resolution
-- [ ] Implement V2 batch endpoint call to get Inbox ID
-- [ ] Cache Inbox ID after first resolution
-- [ ] Integrate with `list_tasks(project_name="Inbox")`
-- [ ] Verify tests pass and coverage >80%
+- [x] Write failing tests for Inbox project resolution
+- [x] Implement V2 batch endpoint call to get Inbox ID
+- [x] Cache Inbox ID after first resolution
+- [x] Integrate with `list_tasks(project_name="Inbox")`
+- [x] Verify tests pass and coverage >80%
 
 ### Task 3.2: Conductor - User Manual Verification 'Phase 3' (Protocol in workflow.md)
 
