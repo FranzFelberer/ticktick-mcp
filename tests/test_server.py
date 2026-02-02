@@ -1966,3 +1966,68 @@ class TestListTags:
                 result = await list_tags()
 
                 assert "V2" in result or "not configured" in result.lower()
+
+
+class TestAddTag:
+    """Tests for add_tag MCP tool (AC-009)."""
+
+    @pytest.fixture
+    def mock_client(self):
+        """Create a mock client for tag operations."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        with patch.object(
+            AsyncTickTickClient, "__new__", lambda cls, *args, **kwargs: MagicMock()
+        ):
+            mock = AsyncTickTickClient(access_token="test")
+            mock.add_tag_to_task = AsyncMock(return_value=True)
+            mock.has_v2_session = MagicMock(return_value=True)
+            mock.list_projects = AsyncMock(return_value=[{"id": "proj1", "name": "Work"}])
+            mock.list_tasks = AsyncMock(return_value=[
+                {"id": "task1", "title": "Test Task", "projectId": "proj1", "tags": []}
+            ])
+
+            with patch("ticktick_mcp_py.server.get_client", return_value=mock):
+                yield mock
+
+    @pytest.mark.asyncio
+    async def test_add_tag_success(self, mock_client):
+        """AC-009: add_tag successfully adds tag to task."""
+        from ticktick_mcp_py.server import add_tag
+
+        result = await add_tag(task_title="Test Task", project_name="Work", tag_name="urgent")
+
+        assert "added" in result.lower() or "success" in result.lower()
+        mock_client.add_tag_to_task.assert_called_once()
+
+    @pytest.mark.asyncio
+    async def test_add_tag_task_not_found(self, mock_client):
+        """AC-009: add_tag returns error when task not found."""
+        from ticktick_mcp_py.server import add_tag
+
+        mock_client.add_tag.return_value = False
+
+        result = await add_tag(task_title="Nonexistent", project_name="Work", tag_name="urgent")
+
+        assert "not found" in result.lower() or "failed" in result.lower() or "error" in result.lower()
+
+    @pytest.mark.asyncio
+    async def test_add_tag_without_v2_returns_message(self):
+        """AC-009: add_tag returns helpful message without V2."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+        from ticktick_mcp_py.server import add_tag
+
+        with patch.object(
+            AsyncTickTickClient, "__new__", lambda cls, *args, **kwargs: MagicMock()
+        ):
+            mock = AsyncTickTickClient(access_token="test")
+            mock.add_tag = AsyncMock(return_value=False)
+            mock.has_v2_session = MagicMock(return_value=False)
+            mock.v2_not_configured_message = MagicMock(
+                return_value="V2 API not configured - tags requires V2 authentication."
+            )
+
+            with patch("ticktick_mcp_py.server.get_client", return_value=mock):
+                result = await add_tag(task_title="Test", project_name="Work", tag_name="tag")
+
+                assert "V2" in result or "not configured" in result.lower()

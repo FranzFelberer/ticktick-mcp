@@ -879,3 +879,90 @@ class TestListTags:
             tags = await client.list_tags()
 
             assert tags == []
+
+
+class TestAddTagToTask:
+    """Tests for add_tag_to_task functionality (AC-009)."""
+
+    @pytest.mark.asyncio
+    async def test_add_tag_to_task_via_v2_api(self):
+        """AC-009: add_tag_to_task updates task with new tag via V2 API."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        mock_task = {
+            "id": "task123",
+            "projectId": "project456",
+            "title": "Test Task",
+            "tags": [],
+        }
+        mock_updated_task = {**mock_task, "tags": ["work"]}
+
+        client = AsyncTickTickClient(access_token="test_token")
+        client._v2_token = "fake_token"
+
+        with patch.object(client, "_v2_request", new_callable=AsyncMock) as mock_v2:
+            mock_v2.return_value = mock_updated_task
+
+            result = await client.add_tag_to_task(mock_task, "work")
+
+            assert result is True
+            mock_v2.assert_called_once()
+            # Verify the tag was added to the request
+            call_args = mock_v2.call_args
+            assert "work" in call_args[1]["json"]["tags"]
+
+    @pytest.mark.asyncio
+    async def test_add_tag_to_task_returns_false_without_v2(self):
+        """AC-009: add_tag_to_task returns False when V2 not configured."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        mock_task = {"id": "task123", "projectId": "project456", "title": "Test", "tags": []}
+
+        with patch.dict(os.environ, {}, clear=True):
+            client = AsyncTickTickClient(access_token="test_token")
+            result = await client.add_tag_to_task(mock_task, "work")
+
+            assert result is False
+
+    @pytest.mark.asyncio
+    async def test_add_tag_to_task_preserves_existing_tags(self):
+        """AC-009: add_tag_to_task preserves existing tags when adding new one."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        mock_task = {
+            "id": "task123",
+            "projectId": "project456",
+            "title": "Test Task",
+            "tags": ["existing"],
+        }
+
+        client = AsyncTickTickClient(access_token="test_token")
+        client._v2_token = "fake_token"
+
+        with patch.object(client, "_v2_request", new_callable=AsyncMock) as mock_v2:
+            mock_v2.return_value = {**mock_task, "tags": ["existing", "work"]}
+
+            result = await client.add_tag_to_task(mock_task, "work")
+
+            assert result is True
+            call_args = mock_v2.call_args
+            tags_sent = call_args[1]["json"]["tags"]
+            assert "existing" in tags_sent
+            assert "work" in tags_sent
+
+    @pytest.mark.asyncio
+    async def test_add_tag_to_task_returns_false_on_error(self):
+        """AC-009: add_tag_to_task returns False on V2 API error."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        mock_task = {"id": "task123", "projectId": "project456", "title": "Test", "tags": []}
+
+        client = AsyncTickTickClient(access_token="test_token")
+        client._v2_token = "fake_token"
+
+        with patch.object(client, "_v2_request", new_callable=AsyncMock) as mock_v2:
+            mock_v2.return_value = None  # API error
+
+            result = await client.add_tag_to_task(mock_task, "work")
+
+            assert result is False
