@@ -84,11 +84,11 @@
 - [x] Implement as MCP tool
 - [x] Verify tests pass and coverage >80%
 
-### Task 4.3: Implement remove tag (AC-010)
-- [ ] Write failing tests for `remove_tag(task_title, tag_name)`
-- [ ] Implement V2 endpoint call to remove tag from task
-- [ ] Implement as MCP tool
-- [ ] Verify tests pass and coverage >80%
+### Task 4.3: Implement remove tag (AC-010) [2652e00]
+- [x] Write failing tests for `remove_tag(task_title, tag_name)`
+- [x] Implement V2 endpoint call to remove tag from task
+- [x] Implement as MCP tool
+- [x] Verify tests pass and coverage >80%
 
 ### Task 4.4: Conductor - User Manual Verification 'Phase 4' (Protocol in workflow.md)
 
