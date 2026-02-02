@@ -29,23 +29,23 @@
 
 ## Phase 2: Completed Tasks
 
-### Task 2.1: Implement list completed tasks (AC-004)
-- [ ] Write failing tests for `list_tasks(status="completed")`
-- [ ] Implement V2 endpoint call to `/api/v2/project/all/completedInAll/`
-- [ ] Integrate with existing `list_tasks` tool (route to V2 when status=completed)
-- [ ] Verify tests pass and coverage >80%
+### Task 2.1: Implement list completed tasks (AC-004) [1466af3]
+- [x] Write failing tests for `list_tasks(status="completed")`
+- [x] Implement V2 endpoint call to `/api/v2/project/all/completedInAll/`
+- [x] Integrate with existing `list_tasks` tool (route to V2 when status=completed)
+- [x] Verify tests pass and coverage >80%
 
-### Task 2.2: Implement update completed task (AC-005)
-- [ ] Write failing tests for `update_completed_task()`
-- [ ] Implement V2 endpoint call to `/api/v2/task/{id}`
-- [ ] Support updating completedTime, title, and other fields
-- [ ] Verify tests pass and coverage >80%
+### Task 2.2: Implement update completed task (AC-005) [7ca6c26]
+- [x] Write failing tests for `update_completed_task()`
+- [x] Implement V2 endpoint call to `/api/v2/task/{id}`
+- [x] Support updating completedTime, title, and other fields
+- [x] Verify tests pass and coverage >80%
 
-### Task 2.3: Implement sort completed tasks (AC-006)
-- [ ] Write failing tests for `sort_completed_tasks(project_name)`
-- [ ] Port sorting logic from cronjob-ticktick (`calculate_timestamps`, `is_already_sorted`)
-- [ ] Implement as MCP tool
-- [ ] Verify tests pass and coverage >80%
+### Task 2.3: Implement sort completed tasks (AC-006) [71e1d9b]
+- [x] Write failing tests for `sort_completed_tasks(project_name)`
+- [x] Port sorting logic from cronjob-ticktick (`calculate_timestamps`, `is_already_sorted`)
+- [x] Implement as MCP tool
+- [x] Verify tests pass and coverage >80%
 
 ### Task 2.4: Conductor - User Manual Verification 'Phase 2' (Protocol in workflow.md)
 
