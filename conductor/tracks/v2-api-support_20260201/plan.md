@@ -97,7 +97,7 @@
 
 ---
 
-## Phase 5: Search
+## Phase 5: Search [checkpoint: 0108345]
 
 ### Task 5.1: Implement search tasks (AC-011) [860136a]
 - [x] Write failing tests for `search_tasks(query)`
@@ -105,8 +105,10 @@
 - [x] Implement as MCP tool
 - [x] Verify tests pass and coverage >80%
 
-### Task 5.2: Conductor - User Manual Verification 'Phase 5' (Protocol in workflow.md)
-- [~] Phase verification in progress
+### Task 5.2: Conductor - User Manual Verification 'Phase 5' (Protocol in workflow.md) [0108345]
+- [x] Automated tests passed (301/301, 85% coverage)
+- [x] Manual verification completed (search works via API test)
+- [x] User confirmed: "yes"
 
 ---
 
