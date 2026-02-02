@@ -112,7 +112,7 @@
 
 ---
 
-## Phase 6: Compatibility & Documentation
+## Phase 6: Compatibility & Documentation [checkpoint: 067d1cd]
 
 ### Task 6.1: Verify V1 compatibility (AC-012)
 - [x] Run full test suite to ensure no regressions (301 tests pass)
