@@ -56,7 +56,7 @@
 
 ## Phase 3: Inbox Support
 
-### Task 3.1: Implement Inbox ID resolution (AC-007)
+### Task 3.1: Implement Inbox ID resolution (AC-007) [de78e43]
 - [x] Write failing tests for Inbox project resolution
 - [x] Implement V2 batch endpoint call to get Inbox ID
 - [x] Cache Inbox ID after first resolution
