@@ -99,11 +99,11 @@
 
 ## Phase 5: Search
 
-### Task 5.1: Implement search tasks (AC-011)
-- [ ] Write failing tests for `search_tasks(query)`
-- [ ] Implement V2 search endpoint call
-- [ ] Implement as MCP tool
-- [ ] Verify tests pass and coverage >80%
+### Task 5.1: Implement search tasks (AC-011) [860136a]
+- [x] Write failing tests for `search_tasks(query)`
+- [x] Implement V2 search (client-side filtering via batch endpoint)
+- [x] Implement as MCP tool
+- [x] Verify tests pass and coverage >80%
 
 ### Task 5.2: Conductor - User Manual Verification 'Phase 5' (Protocol in workflow.md)
 
