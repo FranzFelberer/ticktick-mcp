@@ -251,6 +251,17 @@ class AsyncTickTickClient:
         """
         return self._v2_token is not None
 
+    async def ensure_v2_session(self) -> bool:
+        """Try to establish V2 session if credentials are available.
+
+        This method should be called before using V2 features to ensure
+        the session is established (or re-established after restart).
+
+        Returns:
+            True if V2 session is active or was successfully established.
+        """
+        return await self._ensure_v2_session()
+
     def v2_not_configured_message(self, feature: str) -> str:
         """Generate a helpful message when V2 API is not configured (AC-003).
 

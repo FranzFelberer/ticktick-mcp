@@ -1073,8 +1073,8 @@ async def list_tags() -> str:
     try:
         client = await get_client()
 
-        # Check if V2 is configured
-        if not client.has_v2_session():
+        # Ensure V2 session is established
+        if not await client.ensure_v2_session():
             return client.v2_not_configured_message("tags")
 
         tags = await client.list_tags()
@@ -1116,8 +1116,8 @@ async def add_tag(
     try:
         client = await get_client()
 
-        # Check if V2 is configured
-        if not client.has_v2_session():
+        # Ensure V2 session is established
+        if not await client.ensure_v2_session():
             return client.v2_not_configured_message("adding tags")
 
         # Find the project
@@ -1173,8 +1173,8 @@ async def remove_tag(
     try:
         client = await get_client()
 
-        # Check if V2 is configured
-        if not client.has_v2_session():
+        # Ensure V2 session is established
+        if not await client.ensure_v2_session():
             return client.v2_not_configured_message("removing tags")
 
         # Find the project

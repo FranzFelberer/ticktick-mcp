@@ -1921,6 +1921,7 @@ class TestListTags:
                 ]
             )
             mock.has_v2_session = MagicMock(return_value=True)
+            mock.ensure_v2_session = AsyncMock(return_value=True)
 
             with patch("ticktick_mcp_py.server.get_client", return_value=mock):
                 yield mock
@@ -1958,6 +1959,7 @@ class TestListTags:
             mock = AsyncTickTickClient(access_token="test")
             mock.list_tags = AsyncMock(return_value=[])
             mock.has_v2_session = MagicMock(return_value=False)
+            mock.ensure_v2_session = AsyncMock(return_value=False)
             mock.v2_not_configured_message = MagicMock(
                 return_value="V2 API not configured - tags requires V2 authentication."
             )
@@ -1982,6 +1984,7 @@ class TestAddTag:
             mock = AsyncTickTickClient(access_token="test")
             mock.add_tag_to_task = AsyncMock(return_value=True)
             mock.has_v2_session = MagicMock(return_value=True)
+            mock.ensure_v2_session = AsyncMock(return_value=True)
             mock.list_projects = AsyncMock(return_value=[{"id": "proj1", "name": "Work"}])
             mock.list_tasks = AsyncMock(return_value=[
                 {"id": "task1", "title": "Test Task", "projectId": "proj1", "tags": []}
@@ -2023,6 +2026,7 @@ class TestAddTag:
             mock = AsyncTickTickClient(access_token="test")
             mock.add_tag = AsyncMock(return_value=False)
             mock.has_v2_session = MagicMock(return_value=False)
+            mock.ensure_v2_session = AsyncMock(return_value=False)
             mock.v2_not_configured_message = MagicMock(
                 return_value="V2 API not configured - tags requires V2 authentication."
             )
@@ -2047,6 +2051,7 @@ class TestRemoveTag:
             mock = AsyncTickTickClient(access_token="test")
             mock.remove_tag_from_task = AsyncMock(return_value=True)
             mock.has_v2_session = MagicMock(return_value=True)
+            mock.ensure_v2_session = AsyncMock(return_value=True)
             mock.list_projects = AsyncMock(return_value=[{"id": "proj1", "name": "Work"}])
             mock.list_tasks = AsyncMock(return_value=[
                 {"id": "task1", "title": "Test Task", "projectId": "proj1", "tags": ["work"]}
@@ -2088,6 +2093,7 @@ class TestRemoveTag:
             mock = AsyncTickTickClient(access_token="test")
             mock.remove_tag_from_task = AsyncMock(return_value=False)
             mock.has_v2_session = MagicMock(return_value=False)
+            mock.ensure_v2_session = AsyncMock(return_value=False)
             mock.v2_not_configured_message = MagicMock(
                 return_value="V2 API not configured - tags requires V2 authentication."
             )
