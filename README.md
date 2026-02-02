@@ -15,6 +15,7 @@ A robust MCP server for TickTick based on the `ticktick-py` library.
 - **Direct ID lookup**: Skip title search when task ID is known
 - **Retry logic**: Automatic retry on transient failures
 - OAuth2 authentication via `ticktick-py`
+- **V2 API features** (optional): Completed tasks, Inbox, tags, and search
 
 ## Available MCP Tools
 
@@ -89,6 +90,22 @@ gtd_get_someday_tasks()
 - `partial` - Title contains search term (default)
 - `fuzzy` - Allows typos using Levenshtein distance
 
+### V2 API Tools (Optional)
+
+These tools require V2 API credentials (`TICKTICK_USERNAME` and `TICKTICK_PASSWORD`):
+
+| Tool | Description |
+|------|-------------|
+| `list_tags` | List all tags in your account |
+| `add_tag` | Add a tag to a task |
+| `remove_tag` | Remove a tag from a task |
+| `search_tasks` | Search tasks by title or content |
+| `sort_completed_tasks` | Sort completed tasks alphabetically by completedTime |
+
+**Enhanced `list_tasks` with V2:**
+- `status="completed"` - List completed tasks (V2 required)
+- `project_name="Inbox"` - Access the Inbox project (V2 required)
+
 ### Filtering Tasks
 
 The `list_tasks` tool supports advanced filtering with combinable parameters:
@@ -126,15 +143,18 @@ list_tasks(project_name="Work", status="completed")
 list_tasks(priority="medium", due="this_week")
 ```
 
-### Limitations (Open API v1)
+### V2 API Features
 
-The following features require the undocumented V2 API and are **not supported**:
-- Inbox project access (use named projects like "Privat" instead)
-- Tag management
-- Listing completed tasks
-- Server-side search
+The following features require V2 API credentials (optional):
+- ✅ Inbox project access (`list_tasks(project_name="Inbox")`)
+- ✅ Tag management (`list_tags`, `add_tag`, `remove_tag`)
+- ✅ Listing completed tasks (`list_tasks(status="completed")`)
+- ✅ Search tasks (`search_tasks`)
+- ✅ Sort completed tasks alphabetically (`sort_completed_tasks`)
 
-See [v2-api-investigation.md](conductor/tracks/mcp-tools-enhancement_20260131/v2-api-investigation.md) for details.
+**Without V2 credentials:** All V1 features work normally. V2 features return helpful messages explaining how to enable them.
+
+**Migrating from cronjob-ticktick:** The `sort_completed_tasks` tool replaces the standalone cronjob-ticktick project for sorting completed tasks alphabetically.
 
 ## Setup
 
@@ -201,6 +221,8 @@ Deploy the MCP server on your own infrastructure (VPS, home server) for remote a
 | `TICKTICK_CLIENT_SECRET` | Yes | OAuth2 client secret |
 | `TOKEN_CACHE_PATH` | No | Path to OAuth token file (default: `/app/data/.token-oauth`) |
 | `HEALTH_PORT` | No | Port for health check endpoint (default: `8080`) |
+| `TICKTICK_USERNAME` | No | Email for V2 API (enables tags, search, completed tasks, Inbox) |
+| `TICKTICK_PASSWORD` | No | Password for V2 API (required with username) |
 
 #### OAuth Token Setup
 

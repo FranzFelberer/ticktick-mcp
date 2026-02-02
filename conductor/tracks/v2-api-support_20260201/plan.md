@@ -120,8 +120,8 @@
 - [x] Document behavioral changes (no breaking changes, V2 features are additive)
 
 ### Task 6.2: Update documentation
-- [ ] Update README with V2 features and configuration
-- [ ] Document which features require V2 credentials
-- [ ] Add migration guide from cronjob-ticktick
+- [x] Update README with V2 features and configuration
+- [x] Document which features require V2 credentials
+- [x] Add migration guide from cronjob-ticktick
 
 ### Task 6.3: Conductor - User Manual Verification 'Phase 6' (Protocol in workflow.md)
