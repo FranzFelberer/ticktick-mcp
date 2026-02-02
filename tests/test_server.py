@@ -1,7 +1,7 @@
 """Tests for the MCP server tools (AC-007)."""
 
 from unittest import mock
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
@@ -1900,3 +1900,69 @@ class TestGTDTools:
         result = await gtd_get_someday_tasks()
 
         assert "no" in result.lower() or "empty" in result.lower() or "0" in result
+
+
+class TestListTags:
+    """Tests for list_tags MCP tool (AC-008)."""
+
+    @pytest.fixture
+    def mock_client(self):
+        """Create a mock client with tags."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        with patch.object(
+            AsyncTickTickClient, "__new__", lambda cls, *args, **kwargs: MagicMock()
+        ):
+            mock = AsyncTickTickClient(access_token="test")
+            mock.list_tags = AsyncMock(
+                return_value=[
+                    {"name": "work", "label": "work", "color": "#ff0000"},
+                    {"name": "personal", "label": "personal", "color": "#00ff00"},
+                ]
+            )
+            mock.has_v2_session = MagicMock(return_value=True)
+
+            with patch("ticktick_mcp_py.server.get_client", return_value=mock):
+                yield mock
+
+    @pytest.mark.asyncio
+    async def test_list_tags_returns_tags(self, mock_client):
+        """AC-008: list_tags returns tags from V2 API."""
+        from ticktick_mcp_py.server import list_tags
+
+        result = await list_tags()
+
+        assert "work" in result
+        assert "personal" in result
+
+    @pytest.mark.asyncio
+    async def test_list_tags_empty_returns_message(self, mock_client):
+        """AC-008: list_tags returns message when no tags."""
+        from ticktick_mcp_py.server import list_tags
+
+        mock_client.list_tags.return_value = []
+
+        result = await list_tags()
+
+        assert "no tags" in result.lower() or "empty" in result.lower()
+
+    @pytest.mark.asyncio
+    async def test_list_tags_without_v2_returns_message(self):
+        """AC-008: list_tags returns helpful message without V2."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+        from ticktick_mcp_py.server import list_tags
+
+        with patch.object(
+            AsyncTickTickClient, "__new__", lambda cls, *args, **kwargs: MagicMock()
+        ):
+            mock = AsyncTickTickClient(access_token="test")
+            mock.list_tags = AsyncMock(return_value=[])
+            mock.has_v2_session = MagicMock(return_value=False)
+            mock.v2_not_configured_message = MagicMock(
+                return_value="V2 API not configured - tags requires V2 authentication."
+            )
+
+            with patch("ticktick_mcp_py.server.get_client", return_value=mock):
+                result = await list_tags()
+
+                assert "V2" in result or "not configured" in result.lower()

@@ -620,6 +620,24 @@ class AsyncTickTickClient:
         data = await self._request("GET", f"/project/{inbox_id}/data")
         return data.get("tasks", [])
 
+    # ========== V2 Tags Support (AC-008) ==========
+
+    async def list_tags(self) -> List[Dict[str, Any]]:
+        """Get all tags via V2 API (AC-008).
+
+        Returns:
+            List of tags, empty list if V2 not available or on error.
+        """
+        if not await self._ensure_v2_session():
+            return []
+
+        result = await self._v2_request("GET", "/tags")
+
+        if result is None:
+            return []
+
+        return result if isinstance(result, list) else []
+
 
 async def get_client() -> AsyncTickTickClient:
     """Get or create the singleton AsyncTickTickClient instance (AC-002).

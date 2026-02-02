@@ -828,3 +828,54 @@ class TestV2InboxSupport:
             tasks = await client.list_inbox_tasks()
 
             assert tasks == []
+
+
+class TestListTags:
+    """Tests for list_tags functionality (AC-008)."""
+
+    @pytest.mark.asyncio
+    async def test_list_tags_returns_tags_from_v2_api(self):
+        """AC-008: list_tags returns tags from V2 API."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        mock_tags = [
+            {"name": "work", "label": "work", "color": "#ff0000"},
+            {"name": "personal", "label": "personal", "color": "#00ff00"},
+        ]
+
+        client = AsyncTickTickClient(access_token="test_token")
+        client._v2_token = "fake_token"
+
+        with patch.object(client, "_v2_request", new_callable=AsyncMock) as mock_v2:
+            mock_v2.return_value = mock_tags
+
+            tags = await client.list_tags()
+
+            mock_v2.assert_called_once_with("GET", "/tags")
+            assert tags == mock_tags
+
+    @pytest.mark.asyncio
+    async def test_list_tags_returns_empty_list_without_v2(self):
+        """AC-008: list_tags returns empty list when V2 not configured."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        with patch.dict(os.environ, {}, clear=True):
+            client = AsyncTickTickClient(access_token="test_token")
+            tags = await client.list_tags()
+
+            assert tags == []
+
+    @pytest.mark.asyncio
+    async def test_list_tags_returns_empty_list_on_v2_error(self):
+        """AC-008: list_tags returns empty list on V2 API error."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        client = AsyncTickTickClient(access_token="test_token")
+        client._v2_token = "fake_token"
+
+        with patch.object(client, "_v2_request", new_callable=AsyncMock) as mock_v2:
+            mock_v2.return_value = None  # Simulates API error
+
+            tags = await client.list_tags()
+
+            assert tags == []

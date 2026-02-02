@@ -1059,6 +1059,42 @@ async def gtd_get_someday_tasks() -> str:
         return format_api_error(e)
 
 
+# ========== V2 Tags Tools (AC-008) ==========
+
+
+@mcp.tool()
+async def list_tags() -> str:
+    """
+    Lists all tags in your TickTick account.
+
+    Returns tags with their names and colors.
+    Requires V2 API credentials (TICKTICK_USERNAME and TICKTICK_PASSWORD).
+    """
+    try:
+        client = await get_client()
+
+        # Check if V2 is configured
+        if not client.has_v2_session():
+            return client.v2_not_configured_message("tags")
+
+        tags = await client.list_tags()
+
+        if not tags:
+            return "No tags found in your TickTick account."
+
+        result = [f"🏷️ Tags ({len(tags)})", ""]
+
+        for tag in tags:
+            name = tag.get("name", tag.get("label", "Unknown"))
+            color = tag.get("color", "")
+            color_info = f" ({color})" if color else ""
+            result.append(f"  • {name}{color_info}")
+
+        return "\n".join(result)
+    except Exception as e:
+        return format_api_error(e)
+
+
 def main():
     mcp.run()
 
