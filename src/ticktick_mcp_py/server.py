@@ -1152,6 +1152,63 @@ async def add_tag(
         return format_api_error(e)
 
 
+@mcp.tool()
+async def remove_tag(
+    task_title: str,
+    project_name: str,
+    tag_name: str,
+    match_mode: Optional[str] = None,
+) -> str:
+    """
+    Removes a tag from an existing task.
+
+    Args:
+        task_title: The title of the task to remove the tag from
+        project_name: Name of the project containing the task
+        tag_name: The name of the tag to remove
+        match_mode: Title matching strategy - "exact", "partial", or "fuzzy" (default: partial)
+
+    Requires V2 API credentials (TICKTICK_USERNAME and TICKTICK_PASSWORD).
+    """
+    try:
+        client = await get_client()
+
+        # Check if V2 is configured
+        if not client.has_v2_session():
+            return client.v2_not_configured_message("removing tags")
+
+        # Find the project
+        projects = await client.list_projects()
+        project = next(
+            (p for p in projects if p.get("name", "").lower() == project_name.lower()),
+            None,
+        )
+
+        if not project:
+            return f"Project '{project_name}' not found."
+
+        project_id = project.get("id")
+
+        # Get tasks and find by title
+        tasks = await client.list_tasks(project_id)
+        mode = match_mode or "partial"
+        task = find_task_by_title(tasks, task_title, mode)
+
+        if not task:
+            return f"Task '{task_title}' not found in project '{project_name}'."
+
+        # Remove tag from task
+        success = await client.remove_tag_from_task(task, tag_name)
+
+        if success:
+            return f"Tag '{tag_name}' removed from task '{task.get('title')}'."
+        else:
+            return f"Failed to remove tag '{tag_name}' from task '{task_title}'."
+
+    except Exception as e:
+        return format_api_error(e)
+
+
 def main():
     mcp.run()
 

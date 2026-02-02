@@ -675,6 +675,43 @@ class AsyncTickTickClient:
 
         return result is not None
 
+    async def remove_tag_from_task(self, task: Dict[str, Any], tag_name: str) -> bool:
+        """Remove a tag from a task via V2 API (AC-010).
+
+        Args:
+            task: The task dict (must include id, projectId, and tags)
+            tag_name: The name of the tag to remove
+
+        Returns:
+            True if successful, False otherwise.
+        """
+        if not await self._ensure_v2_session():
+            return False
+
+        task_id = task.get("id")
+        project_id = task.get("projectId")
+
+        if not task_id or not project_id:
+            return False
+
+        # Get existing tags and remove the specified one
+        existing_tags = task.get("tags", []) or []
+        if tag_name not in existing_tags:
+            return True  # Tag already not present (idempotent)
+
+        new_tags = [t for t in existing_tags if t != tag_name]
+
+        # Update task with new tags via V2 API
+        payload = {
+            "id": task_id,
+            "projectId": project_id,
+            "tags": new_tags,
+        }
+
+        result = await self._v2_request("POST", f"/task/{task_id}", json=payload)
+
+        return result is not None
+
 
 async def get_client() -> AsyncTickTickClient:
     """Get or create the singleton AsyncTickTickClient instance (AC-002).

@@ -2031,3 +2031,68 @@ class TestAddTag:
                 result = await add_tag(task_title="Test", project_name="Work", tag_name="tag")
 
                 assert "V2" in result or "not configured" in result.lower()
+
+
+class TestRemoveTag:
+    """Tests for remove_tag MCP tool (AC-010)."""
+
+    @pytest.fixture
+    def mock_client(self):
+        """Create a mock client for tag operations."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        with patch.object(
+            AsyncTickTickClient, "__new__", lambda cls, *args, **kwargs: MagicMock()
+        ):
+            mock = AsyncTickTickClient(access_token="test")
+            mock.remove_tag_from_task = AsyncMock(return_value=True)
+            mock.has_v2_session = MagicMock(return_value=True)
+            mock.list_projects = AsyncMock(return_value=[{"id": "proj1", "name": "Work"}])
+            mock.list_tasks = AsyncMock(return_value=[
+                {"id": "task1", "title": "Test Task", "projectId": "proj1", "tags": ["work"]}
+            ])
+
+            with patch("ticktick_mcp_py.server.get_client", return_value=mock):
+                yield mock
+
+    @pytest.mark.asyncio
+    async def test_remove_tag_success(self, mock_client):
+        """AC-010: remove_tag successfully removes tag from task."""
+        from ticktick_mcp_py.server import remove_tag
+
+        result = await remove_tag(task_title="Test Task", project_name="Work", tag_name="work")
+
+        assert "removed" in result.lower() or "success" in result.lower()
+        mock_client.remove_tag_from_task.assert_called_once()
+
+    @pytest.mark.asyncio
+    async def test_remove_tag_task_not_found(self, mock_client):
+        """AC-010: remove_tag returns error when task not found."""
+        from ticktick_mcp_py.server import remove_tag
+
+        mock_client.list_tasks.return_value = []
+
+        result = await remove_tag(task_title="Nonexistent", project_name="Work", tag_name="work")
+
+        assert "not found" in result.lower()
+
+    @pytest.mark.asyncio
+    async def test_remove_tag_without_v2_returns_message(self):
+        """AC-010: remove_tag returns helpful message without V2."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+        from ticktick_mcp_py.server import remove_tag
+
+        with patch.object(
+            AsyncTickTickClient, "__new__", lambda cls, *args, **kwargs: MagicMock()
+        ):
+            mock = AsyncTickTickClient(access_token="test")
+            mock.remove_tag_from_task = AsyncMock(return_value=False)
+            mock.has_v2_session = MagicMock(return_value=False)
+            mock.v2_not_configured_message = MagicMock(
+                return_value="V2 API not configured - tags requires V2 authentication."
+            )
+
+            with patch("ticktick_mcp_py.server.get_client", return_value=mock):
+                result = await remove_tag(task_title="Test", project_name="Work", tag_name="tag")
+
+                assert "V2" in result or "not configured" in result.lower()

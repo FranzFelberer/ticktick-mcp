@@ -966,3 +966,85 @@ class TestAddTagToTask:
             result = await client.add_tag_to_task(mock_task, "work")
 
             assert result is False
+
+
+class TestRemoveTagFromTask:
+    """Tests for remove_tag_from_task functionality (AC-010)."""
+
+    @pytest.mark.asyncio
+    async def test_remove_tag_from_task_via_v2_api(self):
+        """AC-010: remove_tag_from_task removes tag via V2 API."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        mock_task = {
+            "id": "task123",
+            "projectId": "project456",
+            "title": "Test Task",
+            "tags": ["work", "urgent"],
+        }
+        mock_updated_task = {**mock_task, "tags": ["urgent"]}
+
+        client = AsyncTickTickClient(access_token="test_token")
+        client._v2_token = "fake_token"
+
+        with patch.object(client, "_v2_request", new_callable=AsyncMock) as mock_v2:
+            mock_v2.return_value = mock_updated_task
+
+            result = await client.remove_tag_from_task(mock_task, "work")
+
+            assert result is True
+            mock_v2.assert_called_once()
+            # Verify the tag was removed in the request
+            call_args = mock_v2.call_args
+            assert "work" not in call_args[1]["json"]["tags"]
+            assert "urgent" in call_args[1]["json"]["tags"]
+
+    @pytest.mark.asyncio
+    async def test_remove_tag_from_task_returns_false_without_v2(self):
+        """AC-010: remove_tag_from_task returns False when V2 not configured."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        mock_task = {"id": "task123", "projectId": "project456", "title": "Test", "tags": ["work"]}
+
+        with patch.dict(os.environ, {}, clear=True):
+            client = AsyncTickTickClient(access_token="test_token")
+            result = await client.remove_tag_from_task(mock_task, "work")
+
+            assert result is False
+
+    @pytest.mark.asyncio
+    async def test_remove_tag_from_task_returns_true_if_tag_not_present(self):
+        """AC-010: remove_tag_from_task returns True if tag not present (idempotent)."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        mock_task = {
+            "id": "task123",
+            "projectId": "project456",
+            "title": "Test Task",
+            "tags": ["urgent"],  # "work" not present
+        }
+
+        client = AsyncTickTickClient(access_token="test_token")
+        client._v2_token = "fake_token"
+
+        # Should return True without making API call
+        result = await client.remove_tag_from_task(mock_task, "work")
+
+        assert result is True
+
+    @pytest.mark.asyncio
+    async def test_remove_tag_from_task_returns_false_on_error(self):
+        """AC-010: remove_tag_from_task returns False on V2 API error."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        mock_task = {"id": "task123", "projectId": "project456", "title": "Test", "tags": ["work"]}
+
+        client = AsyncTickTickClient(access_token="test_token")
+        client._v2_token = "fake_token"
+
+        with patch.object(client, "_v2_request", new_callable=AsyncMock) as mock_v2:
+            mock_v2.return_value = None  # API error
+
+            result = await client.remove_tag_from_task(mock_task, "work")
+
+            assert result is False
