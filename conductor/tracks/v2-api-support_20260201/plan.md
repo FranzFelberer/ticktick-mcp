@@ -115,9 +115,9 @@
 ## Phase 6: Compatibility & Documentation
 
 ### Task 6.1: Verify V1 compatibility (AC-012)
-- [ ] Run full test suite to ensure no regressions
-- [ ] Test all existing V1 tools manually
-- [ ] Document any behavioral changes
+- [x] Run full test suite to ensure no regressions (301 tests pass)
+- [x] Test all existing V1 tools manually (list_projects, list_tasks, get_task)
+- [x] Document behavioral changes (no breaking changes, V2 features are additive)
 
 ### Task 6.2: Update documentation
 - [ ] Update README with V2 features and configuration
