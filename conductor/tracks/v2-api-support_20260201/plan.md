@@ -72,11 +72,11 @@
 
 ## Phase 4: Tags
 
-### Task 4.1: Implement list tags (AC-008)
-- [ ] Write failing tests for `list_tags()`
-- [ ] Implement V2 endpoint call to `/api/v2/batch/tag`
-- [ ] Implement as MCP tool
-- [ ] Verify tests pass and coverage >80%
+### Task 4.1: Implement list tags (AC-008) [838e2b5]
+- [x] Write failing tests for `list_tags()`
+- [x] Implement V2 endpoint call to `/api/v2/tags`
+- [x] Implement as MCP tool
+- [x] Verify tests pass and coverage >80%
 
 ### Task 4.2: Implement add tag (AC-009)
 - [ ] Write failing tests for `add_tag(task_title, tag_name)`
