@@ -70,7 +70,7 @@
 
 ---
 
-## Phase 4: Tags
+## Phase 4: Tags [checkpoint: 39ddc4f]
 
 ### Task 4.1: Implement list tags (AC-008) [838e2b5]
 - [x] Write failing tests for `list_tags()`
@@ -90,8 +90,10 @@
 - [x] Implement as MCP tool
 - [x] Verify tests pass and coverage >80%
 
-### Task 4.4: Conductor - User Manual Verification 'Phase 4' (Protocol in workflow.md)
-- [~] Phase verification in progress
+### Task 4.4: Conductor - User Manual Verification 'Phase 4' (Protocol in workflow.md) [39ddc4f]
+- [x] Automated tests passed (293/293, 86% coverage)
+- [x] Manual verification completed (list_tags works)
+- [x] User confirmed: "yes"
 
 ---
 
