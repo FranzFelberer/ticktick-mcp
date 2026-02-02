@@ -1209,6 +1209,59 @@ async def remove_tag(
         return format_api_error(e)
 
 
+# ========== V2 Search Tools (AC-011) ==========
+
+
+@mcp.tool()
+async def search_tasks(query: str) -> str:
+    """
+    Search for tasks by title or content.
+
+    Args:
+        query: Search query string (case-insensitive)
+
+    Returns tasks matching the query in title or content.
+    Requires V2 API credentials (TICKTICK_USERNAME and TICKTICK_PASSWORD).
+    """
+    try:
+        client = await get_client()
+
+        # Ensure V2 session is established
+        if not await client.ensure_v2_session():
+            return client.v2_not_configured_message("search")
+
+        tasks = await client.search_tasks(query)
+
+        if not tasks:
+            return f"No tasks found matching '{query}'."
+
+        # Get projects for mapping
+        projects = await client.list_projects()
+        project_map = {p.get("id"): p.get("name") for p in projects}
+
+        # Add project names to tasks
+        for task in tasks:
+            pid = task.get("projectId")
+            if pid and pid in project_map:
+                task["_project_name"] = project_map[pid]
+
+        result = [f"🔍 Search results for '{query}' ({len(tasks)})", ""]
+
+        for task in tasks[:20]:  # Limit to first 20 results
+            title = task.get("title", "Untitled")
+            project_name = task.get("_project_name", "Unknown")
+            status = "✅" if task.get("status") == 2 else "○"
+            result.append(f"  {status} {title}")
+            result.append(f"     📁 {project_name}")
+
+        if len(tasks) > 20:
+            result.append(f"\n  ... and {len(tasks) - 20} more results")
+
+        return "\n".join(result)
+    except Exception as e:
+        return format_api_error(e)
+
+
 def main():
     mcp.run()
 

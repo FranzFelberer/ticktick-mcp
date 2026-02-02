@@ -2102,3 +2102,70 @@ class TestRemoveTag:
                 result = await remove_tag(task_title="Test", project_name="Work", tag_name="tag")
 
                 assert "V2" in result or "not configured" in result.lower()
+
+
+class TestSearchTasks:
+    """Tests for search_tasks MCP tool (AC-011)."""
+
+    @pytest.fixture
+    def mock_client(self):
+        """Create a mock client for search operations."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        with patch.object(
+            AsyncTickTickClient, "__new__", lambda cls, *args, **kwargs: MagicMock()
+        ):
+            mock = AsyncTickTickClient(access_token="test")
+            mock.search_tasks = AsyncMock(return_value=[
+                {"id": "1", "title": "Buy groceries", "projectId": "proj1", "status": 0},
+                {"id": "2", "title": "Grocery shopping", "projectId": "proj1", "status": 0},
+            ])
+            mock.has_v2_session = MagicMock(return_value=True)
+            mock.ensure_v2_session = AsyncMock(return_value=True)
+            mock.list_projects = AsyncMock(return_value=[{"id": "proj1", "name": "Personal"}])
+
+            with patch("ticktick_mcp_py.server.get_client", return_value=mock):
+                yield mock
+
+    @pytest.mark.asyncio
+    async def test_search_tasks_returns_results(self, mock_client):
+        """AC-011: search_tasks returns matching tasks."""
+        from ticktick_mcp_py.server import search_tasks
+
+        result = await search_tasks(query="groceries")
+
+        assert "groceries" in result.lower()
+        mock_client.search_tasks.assert_called_once_with("groceries")
+
+    @pytest.mark.asyncio
+    async def test_search_tasks_no_results(self, mock_client):
+        """AC-011: search_tasks returns message when no matches."""
+        from ticktick_mcp_py.server import search_tasks
+
+        mock_client.search_tasks.return_value = []
+
+        result = await search_tasks(query="xyz123")
+
+        assert "no" in result.lower() or "found" in result.lower()
+
+    @pytest.mark.asyncio
+    async def test_search_tasks_without_v2_returns_message(self):
+        """AC-011: search_tasks returns helpful message without V2."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+        from ticktick_mcp_py.server import search_tasks
+
+        with patch.object(
+            AsyncTickTickClient, "__new__", lambda cls, *args, **kwargs: MagicMock()
+        ):
+            mock = AsyncTickTickClient(access_token="test")
+            mock.search_tasks = AsyncMock(return_value=[])
+            mock.has_v2_session = MagicMock(return_value=False)
+            mock.ensure_v2_session = AsyncMock(return_value=False)
+            mock.v2_not_configured_message = MagicMock(
+                return_value="V2 API not configured - search requires V2 authentication."
+            )
+
+            with patch("ticktick_mcp_py.server.get_client", return_value=mock):
+                result = await search_tasks(query="test")
+
+                assert "V2" in result or "not configured" in result.lower()

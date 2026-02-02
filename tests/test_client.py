@@ -1048,3 +1048,99 @@ class TestRemoveTagFromTask:
             result = await client.remove_tag_from_task(mock_task, "work")
 
             assert result is False
+
+
+class TestSearchTasks:
+    """Tests for search_tasks functionality (AC-011)."""
+
+    @pytest.mark.asyncio
+    async def test_search_tasks_returns_matching_tasks(self):
+        """AC-011: search_tasks returns tasks matching the query."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        mock_tasks = [
+            {"id": "1", "title": "Buy groceries", "content": "milk, eggs"},
+            {"id": "2", "title": "Call dentist", "content": "schedule appointment"},
+            {"id": "3", "title": "Review code", "content": "check pull request"},
+        ]
+
+        client = AsyncTickTickClient(access_token="test_token")
+        client._v2_token = "fake_token"
+
+        with patch.object(client, "_get_all_tasks_v2", new_callable=AsyncMock) as mock_get:
+            mock_get.return_value = mock_tasks
+
+            results = await client.search_tasks("groceries")
+
+            assert len(results) == 1
+            assert results[0]["title"] == "Buy groceries"
+
+    @pytest.mark.asyncio
+    async def test_search_tasks_searches_content_too(self):
+        """AC-011: search_tasks searches in content as well as title."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        mock_tasks = [
+            {"id": "1", "title": "Shopping", "content": "buy milk and eggs"},
+            {"id": "2", "title": "Cooking", "content": "make dinner"},
+        ]
+
+        client = AsyncTickTickClient(access_token="test_token")
+        client._v2_token = "fake_token"
+
+        with patch.object(client, "_get_all_tasks_v2", new_callable=AsyncMock) as mock_get:
+            mock_get.return_value = mock_tasks
+
+            results = await client.search_tasks("milk")
+
+            assert len(results) == 1
+            assert results[0]["title"] == "Shopping"
+
+    @pytest.mark.asyncio
+    async def test_search_tasks_case_insensitive(self):
+        """AC-011: search_tasks is case insensitive."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        mock_tasks = [
+            {"id": "1", "title": "Buy GROCERIES", "content": ""},
+        ]
+
+        client = AsyncTickTickClient(access_token="test_token")
+        client._v2_token = "fake_token"
+
+        with patch.object(client, "_get_all_tasks_v2", new_callable=AsyncMock) as mock_get:
+            mock_get.return_value = mock_tasks
+
+            results = await client.search_tasks("groceries")
+
+            assert len(results) == 1
+
+    @pytest.mark.asyncio
+    async def test_search_tasks_returns_empty_without_v2(self):
+        """AC-011: search_tasks returns empty list when V2 not configured."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        with patch.dict(os.environ, {}, clear=True):
+            client = AsyncTickTickClient(access_token="test_token")
+            results = await client.search_tasks("test")
+
+            assert results == []
+
+    @pytest.mark.asyncio
+    async def test_search_tasks_returns_empty_for_no_matches(self):
+        """AC-011: search_tasks returns empty list when no matches."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        mock_tasks = [
+            {"id": "1", "title": "Buy groceries", "content": ""},
+        ]
+
+        client = AsyncTickTickClient(access_token="test_token")
+        client._v2_token = "fake_token"
+
+        with patch.object(client, "_get_all_tasks_v2", new_callable=AsyncMock) as mock_get:
+            mock_get.return_value = mock_tasks
+
+            results = await client.search_tasks("xyz123")
+
+            assert results == []

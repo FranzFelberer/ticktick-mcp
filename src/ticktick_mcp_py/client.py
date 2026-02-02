@@ -723,6 +723,55 @@ class AsyncTickTickClient:
 
         return result is not None
 
+    # ========== V2 Search Support (AC-011) ==========
+
+    async def _get_all_tasks_v2(self) -> List[Dict[str, Any]]:
+        """Get all tasks via V2 batch endpoint.
+
+        Returns:
+            List of all tasks, empty list if V2 not available.
+        """
+        if not await self._ensure_v2_session():
+            return []
+
+        result = await self._v2_request("GET", "/batch/check/0")
+
+        if result is None:
+            return []
+
+        sync_tasks = result.get("syncTaskBean", {})
+        return sync_tasks.get("update", [])
+
+    async def search_tasks(self, query: str) -> List[Dict[str, Any]]:
+        """Search tasks by title or content via V2 API (AC-011).
+
+        Args:
+            query: Search query string (case-insensitive)
+
+        Returns:
+            List of matching tasks, empty list if V2 not available or no matches.
+        """
+        if not await self._ensure_v2_session():
+            return []
+
+        all_tasks = await self._get_all_tasks_v2()
+
+        if not all_tasks:
+            return []
+
+        # Filter tasks by query (case-insensitive search in title and content)
+        query_lower = query.lower()
+        matches = []
+
+        for task in all_tasks:
+            title = task.get("title", "").lower()
+            content = task.get("content", "").lower()
+
+            if query_lower in title or query_lower in content:
+                matches.append(task)
+
+        return matches
+
 
 async def get_client() -> AsyncTickTickClient:
     """Get or create the singleton AsyncTickTickClient instance (AC-002).
