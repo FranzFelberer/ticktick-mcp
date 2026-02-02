@@ -54,7 +54,7 @@
 
 ---
 
-## Phase 3: Inbox Support
+## Phase 3: Inbox Support [checkpoint: 68a4083]
 
 ### Task 3.1: Implement Inbox ID resolution (AC-007) [de78e43]
 - [x] Write failing tests for Inbox project resolution
@@ -63,8 +63,10 @@
 - [x] Integrate with `list_tasks(project_name="Inbox")`
 - [x] Verify tests pass and coverage >80%
 
-### Task 3.2: Conductor - User Manual Verification 'Phase 3' (Protocol in workflow.md)
-- [~] Phase verification in progress
+### Task 3.2: Conductor - User Manual Verification 'Phase 3' (Protocol in workflow.md) [68a4083]
+- [x] Automated tests passed (273/273, 86% coverage)
+- [x] Manual verification completed (Inbox listing works)
+- [x] User confirmed: "yes"
 
 ---
 
