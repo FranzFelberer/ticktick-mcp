@@ -1,6 +1,6 @@
 # Plan: Create Project
 
-## Phase 1: Client Layer - V2 Create Project Method
+## Phase 1: Client Layer - V2 Create Project Method [checkpoint: 0c80e5a]
 
 - [x] Task 1: Write failing tests for `create_project` client method (AC-001) f6c379f
   - [ ] Test successful project creation via V2 API POST `/project`
@@ -13,7 +13,7 @@
   - [ ] Use `_v2_request("POST", "/project", json=payload)` pattern
   - [ ] Return project dict on success, None if V2 not available
 
-- [ ] Task: Conductor - User Manual Verification 'Client Layer' (Protocol in workflow.md)
+- [x] Task: Conductor - User Manual Verification 'Client Layer' (Protocol in workflow.md) 0c80e5a
 
 ## Phase 2: Server Layer - MCP Tool
 
