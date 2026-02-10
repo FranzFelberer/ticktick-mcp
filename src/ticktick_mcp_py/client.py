@@ -723,6 +723,35 @@ class AsyncTickTickClient:
 
         return result is not None
 
+    # ========== V2 Create Project (AC-001) ==========
+
+    async def create_project(
+        self,
+        name: str,
+        color: Optional[str] = None,
+        view_mode: Optional[str] = None,
+    ) -> Optional[Dict[str, Any]]:
+        """Create a new project via V2 API (AC-001).
+
+        Args:
+            name: Project name (required)
+            color: Optional hex color string (e.g., '#FF6347')
+            view_mode: Optional view mode ('list', 'kanban', 'timeline')
+
+        Returns:
+            Created project dictionary, or None if V2 not available.
+        """
+        if not await self._ensure_v2_session():
+            return None
+
+        payload: Dict[str, Any] = {"name": name}
+        if color is not None:
+            payload["color"] = color
+        if view_mode is not None:
+            payload["viewMode"] = view_mode
+
+        return await self._v2_request("POST", "/project", json=payload)
+
     # ========== V2 Search Support (AC-011) ==========
 
     async def _get_all_tasks_v2(self) -> List[Dict[str, Any]]:

@@ -1144,3 +1144,109 @@ class TestSearchTasks:
             results = await client.search_tasks("xyz123")
 
             assert results == []
+
+
+class TestCreateProject:
+    """Tests for create_project V2 API method (AC-001)."""
+
+    @pytest.mark.asyncio
+    async def test_create_project_calls_v2_post_endpoint(self):
+        """AC-001: create_project sends POST to V2 /project endpoint."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        mock_project = {
+            "id": "proj_new",
+            "name": "New Project",
+            "color": "#FF6347",
+            "viewMode": "list",
+        }
+
+        client = AsyncTickTickClient(access_token="test_token")
+        client._v2_token = "fake_token"
+
+        with patch.object(client, "_v2_request", new_callable=AsyncMock) as mock_request:
+            mock_request.return_value = mock_project
+
+            result = await client.create_project(name="New Project")
+
+            mock_request.assert_called_once()
+            call_args = mock_request.call_args
+            assert call_args[0][0] == "POST"
+            assert call_args[0][1] == "/project"
+
+    @pytest.mark.asyncio
+    async def test_create_project_sends_name_color_viewmode(self):
+        """AC-001: create_project sends name, color, and viewMode in payload."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        client = AsyncTickTickClient(access_token="test_token")
+        client._v2_token = "fake_token"
+
+        with patch.object(client, "_v2_request", new_callable=AsyncMock) as mock_request:
+            mock_request.return_value = {"id": "proj_new", "name": "Work"}
+
+            await client.create_project(
+                name="Work", color="#FF6347", view_mode="kanban"
+            )
+
+            call_args = mock_request.call_args
+            json_payload = call_args[1]["json"]
+            assert json_payload["name"] == "Work"
+            assert json_payload["color"] == "#FF6347"
+            assert json_payload["viewMode"] == "kanban"
+
+    @pytest.mark.asyncio
+    async def test_create_project_returns_none_without_v2(self):
+        """AC-001: create_project returns None when V2 session not available."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        with patch.dict(os.environ, {}, clear=True):
+            client = AsyncTickTickClient(access_token="test_token")
+            result = await client.create_project(name="Test")
+
+            assert result is None
+
+    @pytest.mark.asyncio
+    async def test_create_project_returns_parsed_response(self):
+        """AC-001: create_project returns parsed JSON response on success."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        mock_project = {
+            "id": "proj_abc",
+            "name": "My Project",
+            "color": "#0000FF",
+            "viewMode": "list",
+            "modifiedTime": "2026-02-10T12:00:00+0000",
+        }
+
+        client = AsyncTickTickClient(access_token="test_token")
+        client._v2_token = "fake_token"
+
+        with patch.object(client, "_v2_request", new_callable=AsyncMock) as mock_request:
+            mock_request.return_value = mock_project
+
+            result = await client.create_project(name="My Project", color="#0000FF")
+
+            assert result is not None
+            assert result["id"] == "proj_abc"
+            assert result["name"] == "My Project"
+            assert result["color"] == "#0000FF"
+
+    @pytest.mark.asyncio
+    async def test_create_project_optional_params_excluded_when_none(self):
+        """AC-001: create_project excludes optional params when not provided."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        client = AsyncTickTickClient(access_token="test_token")
+        client._v2_token = "fake_token"
+
+        with patch.object(client, "_v2_request", new_callable=AsyncMock) as mock_request:
+            mock_request.return_value = {"id": "proj_new", "name": "Simple"}
+
+            await client.create_project(name="Simple")
+
+            call_args = mock_request.call_args
+            json_payload = call_args[1]["json"]
+            assert json_payload["name"] == "Simple"
+            assert "color" not in json_payload
+            assert "viewMode" not in json_payload
