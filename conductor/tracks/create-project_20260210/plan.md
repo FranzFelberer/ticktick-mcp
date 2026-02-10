@@ -1,4 +1,4 @@
-# Plan: Create Project
+# Plan: Project Management
 
 ## Phase 1: Client Layer - V2 Create Project Method [checkpoint: 0c80e5a]
 
@@ -32,3 +32,20 @@
   - [ ] Validate `view_mode` parameter against allowed values (AC-002)
 
 - [x] Task: Conductor - User Manual Verification 'Server Layer' (Protocol in workflow.md) ee51746
+
+## Phase 3: Delete Project
+
+- [ ] Task 5: Write failing tests for `delete_project` client and server (AC-007, AC-008, AC-009, AC-010)
+  - [ ] Test client delete_project sends DELETE to V2 `/project/{projectId}`
+  - [ ] Test client delete_project returns None without V2 session
+  - [ ] Test server tool resolves project_name to ID and deletes
+  - [ ] Test server tool returns error when project not found
+  - [ ] Test server tool returns V2 not configured message without credentials
+
+- [ ] Task 6: Implement `delete_project` client method and MCP tool (AC-007, AC-008, AC-009, AC-010)
+  - [ ] Add `async def delete_project(self, project_id)` to client.py
+  - [ ] Add `@mcp.tool() async def delete_project(project_name)` to server.py
+  - [ ] Resolve project_name to project ID via list_projects (AC-008)
+  - [ ] Return confirmation on success, error if not found (AC-009)
+
+- [ ] Task: Conductor - User Manual Verification 'Delete Project' (Protocol in workflow.md)
