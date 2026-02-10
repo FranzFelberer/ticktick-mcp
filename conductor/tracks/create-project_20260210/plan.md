@@ -15,7 +15,7 @@
 
 - [x] Task: Conductor - User Manual Verification 'Client Layer' (Protocol in workflow.md) 0c80e5a
 
-## Phase 2: Server Layer - MCP Tool
+## Phase 2: Server Layer - MCP Tool [checkpoint: ee51746]
 
 - [x] Task 3: Write failing tests for `create_project` MCP tool (AC-002, AC-003, AC-004, AC-005) 00d2906
   - [ ] Test tool accepts `name` (required), `color` (optional), `view_mode` (optional) parameters
@@ -31,4 +31,4 @@
   - [ ] Call `client.create_project()` and format full response (AC-004)
   - [ ] Validate `view_mode` parameter against allowed values (AC-002)
 
-- [ ] Task: Conductor - User Manual Verification 'Server Layer' (Protocol in workflow.md)
+- [x] Task: Conductor - User Manual Verification 'Server Layer' (Protocol in workflow.md) ee51746
