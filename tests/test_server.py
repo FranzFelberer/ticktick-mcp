@@ -2273,3 +2273,77 @@ class TestCreateProject:
         result = await create_project(name="Simple Project")
 
         assert "Simple Project" not in result or mock_client.create_project.called
+
+
+class TestDeleteProject:
+    """Tests for delete_project MCP tool (AC-008, AC-009, AC-010)."""
+
+    @pytest.fixture
+    def mock_client(self):
+        """Create a mock client for project deletion."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        with patch.object(
+            AsyncTickTickClient, "__new__", lambda cls, *args, **kwargs: MagicMock()
+        ):
+            mock = AsyncTickTickClient(access_token="test")
+            mock.has_v2_session = MagicMock(return_value=True)
+            mock.ensure_v2_session = AsyncMock(return_value=True)
+            mock.list_projects = AsyncMock(return_value=[
+                {"id": "proj1", "name": "Work"},
+                {"id": "proj2", "name": "Personal"},
+            ])
+            mock.delete_project = AsyncMock(return_value={})
+
+            with patch("ticktick_mcp_py.server.get_client", return_value=mock):
+                yield mock
+
+    @pytest.mark.asyncio
+    async def test_delete_project_resolves_name_and_deletes(self, mock_client):
+        """AC-008: delete_project resolves project_name to ID and deletes."""
+        from ticktick_mcp_py.server import delete_project
+
+        result = await delete_project(project_name="Work")
+
+        mock_client.delete_project.assert_called_once_with(project_id="proj1")
+        assert "deleted" in result.lower() or "Work" in result
+
+    @pytest.mark.asyncio
+    async def test_delete_project_not_found(self, mock_client):
+        """AC-009: delete_project returns error when project not found."""
+        from ticktick_mcp_py.server import delete_project
+
+        result = await delete_project(project_name="Nonexistent")
+
+        mock_client.delete_project.assert_not_called()
+        assert "not found" in result.lower()
+
+    @pytest.mark.asyncio
+    async def test_delete_project_success_message(self, mock_client):
+        """AC-009: delete_project returns confirmation on success."""
+        from ticktick_mcp_py.server import delete_project
+
+        result = await delete_project(project_name="Work")
+
+        assert "deleted" in result.lower()
+
+    @pytest.mark.asyncio
+    async def test_delete_project_without_v2_returns_message(self):
+        """AC-010: delete_project returns helpful message without V2."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+        from ticktick_mcp_py.server import delete_project
+
+        with patch.object(
+            AsyncTickTickClient, "__new__", lambda cls, *args, **kwargs: MagicMock()
+        ):
+            mock = AsyncTickTickClient(access_token="test")
+            mock.has_v2_session = MagicMock(return_value=False)
+            mock.ensure_v2_session = AsyncMock(return_value=False)
+            mock.v2_not_configured_message = MagicMock(
+                return_value="V2 API not configured - project deletion requires V2 authentication."
+            )
+
+            with patch("ticktick_mcp_py.server.get_client", return_value=mock):
+                result = await delete_project(project_name="Test")
+
+                assert "V2" in result or "not configured" in result.lower()

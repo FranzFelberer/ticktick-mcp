@@ -1250,3 +1250,51 @@ class TestCreateProject:
             assert json_payload["name"] == "Simple"
             assert "color" not in json_payload
             assert "viewMode" not in json_payload
+
+
+class TestDeleteProject:
+    """Tests for delete_project V2 API method (AC-007)."""
+
+    @pytest.mark.asyncio
+    async def test_delete_project_calls_v2_delete_endpoint(self):
+        """AC-007: delete_project sends DELETE to V2 /project/{projectId}."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        client = AsyncTickTickClient(access_token="test_token")
+        client._v2_token = "fake_token"
+
+        with patch.object(client, "_v2_request", new_callable=AsyncMock) as mock_request:
+            mock_request.return_value = {}
+
+            result = await client.delete_project(project_id="proj123")
+
+            mock_request.assert_called_once()
+            call_args = mock_request.call_args
+            assert call_args[0][0] == "DELETE"
+            assert call_args[0][1] == "/project/proj123"
+
+    @pytest.mark.asyncio
+    async def test_delete_project_returns_none_without_v2(self):
+        """AC-007: delete_project returns None when V2 session not available."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        with patch.dict(os.environ, {}, clear=True):
+            client = AsyncTickTickClient(access_token="test_token")
+            result = await client.delete_project(project_id="proj123")
+
+            assert result is None
+
+    @pytest.mark.asyncio
+    async def test_delete_project_returns_response(self):
+        """AC-007: delete_project returns parsed response on success."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        client = AsyncTickTickClient(access_token="test_token")
+        client._v2_token = "fake_token"
+
+        with patch.object(client, "_v2_request", new_callable=AsyncMock) as mock_request:
+            mock_request.return_value = {}
+
+            result = await client.delete_project(project_id="proj123")
+
+            assert result is not None

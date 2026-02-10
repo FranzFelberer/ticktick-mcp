@@ -752,6 +752,23 @@ class AsyncTickTickClient:
 
         return await self._v2_request("POST", "/project", json=payload)
 
+    async def delete_project(
+        self,
+        project_id: str,
+    ) -> Optional[Dict[str, Any]]:
+        """Delete a project via V2 API (AC-007).
+
+        Args:
+            project_id: The project ID to delete
+
+        Returns:
+            Response dictionary, or None if V2 not available.
+        """
+        if not await self._ensure_v2_session():
+            return None
+
+        return await self._v2_request("DELETE", f"/project/{project_id}")
+
     # ========== V2 Search Support (AC-011) ==========
 
     async def _get_all_tasks_v2(self) -> List[Dict[str, Any]]:

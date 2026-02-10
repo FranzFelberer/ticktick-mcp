@@ -1343,6 +1343,48 @@ async def create_project(
         return format_api_error(e)
 
 
+@mcp.tool()
+async def delete_project(
+    project_name: str,
+) -> str:
+    """
+    Delete a project from TickTick.
+
+    Args:
+        project_name: Name of the project to delete
+
+    Requires V2 API credentials (TICKTICK_USERNAME and TICKTICK_PASSWORD).
+    """
+    try:
+        client = await get_client()
+
+        # AC-010: Check V2 session availability
+        if not await client.ensure_v2_session():
+            return client.v2_not_configured_message("project deletion")
+
+        # AC-008: Resolve project name to ID
+        projects = await client.list_projects()
+        target = None
+        for project in projects:
+            if project.get("name", "").lower() == project_name.lower():
+                target = project
+                break
+
+        # AC-009: Return error if not found
+        if not target:
+            return f"Project '{project_name}' not found."
+
+        project_id = target["id"]
+        result = await client.delete_project(project_id=project_id)
+
+        if result is None:
+            return "Failed to delete project. The V2 API returned no data."
+
+        return f"Project '{project_name}' (ID: {project_id}) has been deleted."
+    except Exception as e:
+        return format_api_error(e)
+
+
 def main():
     mcp.run()
 
