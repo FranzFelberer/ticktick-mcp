@@ -33,7 +33,7 @@
 
 - [x] Task: Conductor - User Manual Verification 'Server Layer' (Protocol in workflow.md) ee51746
 
-## Phase 3: Delete Project
+## Phase 3: Delete Project [checkpoint: 61110dd]
 
 - [x] Task 5: Write failing tests for `delete_project` client and server (AC-007, AC-008, AC-009, AC-010) 95dfd1c
   - [ ] Test client delete_project sends DELETE to V2 `/project/{projectId}`
@@ -48,4 +48,4 @@
   - [ ] Resolve project_name to project ID via list_projects (AC-008)
   - [ ] Return confirmation on success, error if not found (AC-009)
 
-- [ ] Task: Conductor - User Manual Verification 'Delete Project' (Protocol in workflow.md)
+- [x] Task: Conductor - User Manual Verification 'Delete Project' (Protocol in workflow.md) 61110dd

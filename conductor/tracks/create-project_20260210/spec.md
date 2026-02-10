@@ -35,5 +35,5 @@ The TickTick MCP server currently only supports listing projects (read-only via 
 ## Status
 - **Created**: 2026-02-10
 - **Approved**: 2026-02-10
-- **Implemented**: pending
-- **Verified**: pending
+- **Implemented**: 2026-02-10
+- **Verified**: 2026-02-10
