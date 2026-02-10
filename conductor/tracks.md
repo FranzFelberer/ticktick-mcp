@@ -38,3 +38,8 @@ This file tracks all major tracks for the project. Each track has its own detail
 - Phase 6: Compatibility & Documentation - COMPLETE (AC-012)
 - 301 tests, 85% coverage
 
+---
+
+## [~] Track: Create Project
+*Link: [./tracks/create-project_20260210/](./tracks/create-project_20260210/)*
+

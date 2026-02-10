@@ -1,0 +1,5 @@
+{
+  "track_id": "create-project_20260210",
+  "started_at": "2026-02-10T12:00:00Z",
+  "description": "Add create_project MCP tool using V2 API with name, color, and view mode parameters"
+}
