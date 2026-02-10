@@ -17,14 +17,14 @@
 
 ## Phase 2: Server Layer - MCP Tool
 
-- [ ] Task 3: Write failing tests for `create_project` MCP tool (AC-002, AC-003, AC-004, AC-005)
+- [x] Task 3: Write failing tests for `create_project` MCP tool (AC-002, AC-003, AC-004, AC-005) 00d2906
   - [ ] Test tool accepts `name` (required), `color` (optional), `view_mode` (optional) parameters
   - [ ] Test duplicate detection: returns existing project when name matches
   - [ ] Test successful creation returns full details (name, ID, color, view mode, creation date)
   - [ ] Test V2 not configured returns helpful error message
   - [ ] Test invalid view_mode value is rejected
 
-- [ ] Task 4: Implement `create_project` MCP tool in server.py (AC-002, AC-003, AC-004, AC-005)
+- [x] Task 4: Implement `create_project` MCP tool in server.py (AC-002, AC-003, AC-004, AC-005) 00d2906
   - [ ] Add `@mcp.tool() async def create_project(name, color, view_mode)` to server.py
   - [ ] Check V2 session availability, return `v2_not_configured_message` if not available (AC-005)
   - [ ] Fetch existing projects via `client.list_projects()`, check for duplicate name (AC-003)
