@@ -29,6 +29,7 @@ Managing tasks effectively requires constant context-switching between AI assist
 ## Core Capabilities
 
 ### Current (Implemented)
+- Create projects with name, color, and view mode (via V2 API)
 - Create tasks with title, description, priority, due date, and recurrence rules (RRULE)
 - List all projects in TickTick
 - List tasks filtered by project
