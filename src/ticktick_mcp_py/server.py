@@ -1262,6 +1262,87 @@ async def search_tasks(query: str) -> str:
         return format_api_error(e)
 
 
+# ========== V2 Create Project (AC-002) ==========
+
+VALID_VIEW_MODES = {"list", "kanban", "timeline"}
+
+
+@mcp.tool()
+async def create_project(
+    name: str,
+    color: Optional[str] = None,
+    view_mode: Optional[str] = None,
+) -> str:
+    """
+    Create a new project in TickTick.
+
+    Args:
+        name: Project name (required)
+        color: Optional hex color string (e.g., '#FF6347')
+        view_mode: Optional view mode ('list', 'kanban', 'timeline')
+
+    Requires V2 API credentials (TICKTICK_USERNAME and TICKTICK_PASSWORD).
+    """
+    try:
+        client = await get_client()
+
+        # AC-005: Check V2 session availability
+        if not await client.ensure_v2_session():
+            return client.v2_not_configured_message("project creation")
+
+        # AC-002: Validate view_mode
+        if view_mode is not None and view_mode not in VALID_VIEW_MODES:
+            return (
+                f"Invalid view_mode '{view_mode}'. "
+                f"Must be one of: {', '.join(sorted(VALID_VIEW_MODES))}"
+            )
+
+        # AC-003: Check for duplicate project name
+        projects = await client.list_projects()
+        for project in projects:
+            if project.get("name", "").lower() == name.lower():
+                pid = project.get("id", "")
+                pname = project.get("name", "")
+                pcolor = project.get("color", "")
+                pview = project.get("viewMode", "")
+                result = [
+                    f"Project already exists: {pname}",
+                    f"  ID: {pid}",
+                ]
+                if pcolor:
+                    result.append(f"  Color: {pcolor}")
+                if pview:
+                    result.append(f"  View: {pview}")
+                return "\n".join(result)
+
+        # Create the project
+        created = await client.create_project(
+            name=name, color=color, view_mode=view_mode
+        )
+
+        if not created:
+            return "Failed to create project. The V2 API returned no data."
+
+        # AC-004: Return full project details
+        pid = created.get("id", "")
+        pname = created.get("name", "")
+        pcolor = created.get("color", "")
+        pview = created.get("viewMode", "")
+        ptime = created.get("modifiedTime", "")
+
+        result = [f"Project created: {pname}", f"  ID: {pid}"]
+        if pcolor:
+            result.append(f"  Color: {pcolor}")
+        if pview:
+            result.append(f"  View: {pview}")
+        if ptime:
+            result.append(f"  Created: {ptime}")
+
+        return "\n".join(result)
+    except Exception as e:
+        return format_api_error(e)
+
+
 def main():
     mcp.run()
 

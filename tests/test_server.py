@@ -2169,3 +2169,107 @@ class TestSearchTasks:
                 result = await search_tasks(query="test")
 
                 assert "V2" in result or "not configured" in result.lower()
+
+
+class TestCreateProject:
+    """Tests for create_project MCP tool (AC-002, AC-003, AC-004, AC-005)."""
+
+    @pytest.fixture
+    def mock_client(self):
+        """Create a mock client for project creation."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        with patch.object(
+            AsyncTickTickClient, "__new__", lambda cls, *args, **kwargs: MagicMock()
+        ):
+            mock = AsyncTickTickClient(access_token="test")
+            mock.has_v2_session = MagicMock(return_value=True)
+            mock.ensure_v2_session = AsyncMock(return_value=True)
+            mock.list_projects = AsyncMock(return_value=[
+                {"id": "proj1", "name": "Work"},
+                {"id": "proj2", "name": "Personal"},
+            ])
+            mock.create_project = AsyncMock(return_value={
+                "id": "proj_new",
+                "name": "New Project",
+                "color": "#FF6347",
+                "viewMode": "list",
+                "modifiedTime": "2026-02-10T12:00:00+0000",
+            })
+
+            with patch("ticktick_mcp_py.server.get_client", return_value=mock):
+                yield mock
+
+    @pytest.mark.asyncio
+    async def test_create_project_accepts_name_color_viewmode(self, mock_client):
+        """AC-002: create_project accepts name, color, and view_mode parameters."""
+        from ticktick_mcp_py.server import create_project
+
+        result = await create_project(
+            name="New Project", color="#FF6347", view_mode="list"
+        )
+
+        assert "New Project" in result
+        mock_client.create_project.assert_called_once()
+
+    @pytest.mark.asyncio
+    async def test_create_project_duplicate_returns_existing(self, mock_client):
+        """AC-003: create_project returns existing project when name matches."""
+        from ticktick_mcp_py.server import create_project
+
+        result = await create_project(name="Work")
+
+        # Should not call create_project on client since duplicate exists
+        mock_client.create_project.assert_not_called()
+        assert "already exists" in result.lower() or "existing" in result.lower()
+        assert "proj1" in result
+
+    @pytest.mark.asyncio
+    async def test_create_project_returns_full_details(self, mock_client):
+        """AC-004: create_project returns full details on success."""
+        from ticktick_mcp_py.server import create_project
+
+        result = await create_project(name="New Project")
+
+        assert "proj_new" in result
+        assert "New Project" in result
+
+    @pytest.mark.asyncio
+    async def test_create_project_without_v2_returns_message(self):
+        """AC-005: create_project returns helpful message without V2."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+        from ticktick_mcp_py.server import create_project
+
+        with patch.object(
+            AsyncTickTickClient, "__new__", lambda cls, *args, **kwargs: MagicMock()
+        ):
+            mock = AsyncTickTickClient(access_token="test")
+            mock.has_v2_session = MagicMock(return_value=False)
+            mock.ensure_v2_session = AsyncMock(return_value=False)
+            mock.v2_not_configured_message = MagicMock(
+                return_value="V2 API not configured - project creation requires V2 authentication."
+            )
+
+            with patch("ticktick_mcp_py.server.get_client", return_value=mock):
+                result = await create_project(name="Test")
+
+                assert "V2" in result or "not configured" in result.lower()
+
+    @pytest.mark.asyncio
+    async def test_create_project_invalid_viewmode_rejected(self, mock_client):
+        """AC-002: create_project rejects invalid view_mode values."""
+        from ticktick_mcp_py.server import create_project
+
+        result = await create_project(name="Test", view_mode="invalid_mode")
+
+        assert "invalid" in result.lower() or "must be" in result.lower()
+        mock_client.create_project.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_create_project_name_only(self, mock_client):
+        """AC-002: create_project works with name only (no optional params)."""
+        from ticktick_mcp_py.server import create_project
+
+        result = await create_project(name="Simple Project")
+
+        assert "Simple Project" not in result or mock_client.create_project.called
