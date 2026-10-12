@@ -66,6 +66,9 @@ class AsyncTickTickClient:
         # Inbox ID cache (AC-007)
         self._inbox_id: Optional[str] = None
 
+        # HTTP status of the last failed V2 login, None if none failed
+        self._v2_login_status: Optional[int] = None
+
     async def _get_http_client(self) -> httpx.AsyncClient:
         """Get or create the httpx AsyncClient."""
         if self._http_client is None:
@@ -271,6 +274,12 @@ class AsyncTickTickClient:
         Returns:
             A user-friendly message explaining how to enable the feature.
         """
+        if get_v2_credentials() and self._v2_login_status is not None:
+            return (
+                f"V2 login failed (HTTP {self._v2_login_status}) - {feature} requires V2 "
+                f"authentication. TICKTICK_USERNAME and TICKTICK_PASSWORD are set, "
+                f"but TickTick rejected the sign-in."
+            )
         return (
             f"V2 API not configured - {feature} requires V2 authentication. "
             f"Set TICKTICK_USERNAME and TICKTICK_PASSWORD in your .env file to enable this feature."
@@ -303,6 +312,7 @@ class AsyncTickTickClient:
             )
 
             if response.status_code != 200:
+                self._v2_login_status = response.status_code
                 return None
 
             data = response.json()
@@ -769,51 +779,44 @@ class AsyncTickTickClient:
 
         return await self._v2_request("DELETE", f"/project/{project_id}")
 
-    # ========== V2 Search Support (AC-011) ==========
+    # ========== Search (AC-011) ==========
 
-    async def _get_all_tasks_v2(self) -> List[Dict[str, Any]]:
-        """Get all tasks via V2 batch endpoint.
+    async def _get_all_open_tasks(self) -> List[Dict[str, Any]]:
+        """Get all open tasks from every project plus the Inbox via V1.
+
+        The Inbox does not appear in the V1 project list, but V1 accepts the
+        alias "inbox" as project ID, so no V2 session is needed.
 
         Returns:
-            List of all tasks, empty list if V2 not available.
+            List of open tasks, each with "_project_name" set.
         """
-        if not await self._ensure_v2_session():
-            return []
-
-        result = await self._v2_request("GET", "/batch/check/0")
-
-        if result is None:
-            return []
-
-        sync_tasks = result.get("syncTaskBean", {})
-        return sync_tasks.get("update", [])
+        all_tasks = await self.list_tasks()
+        inbox = await self._request("GET", "/project/inbox/data")
+        for task in inbox.get("tasks", []):
+            task["_project_name"] = "Inbox"
+            all_tasks.append(task)
+        return all_tasks
 
     async def search_tasks(self, query: str) -> List[Dict[str, Any]]:
-        """Search tasks by title or content via V2 API (AC-011).
+        """Search open tasks by title, content or checklist items (AC-011).
+
+        Uses the V1 API only, covering all projects and the Inbox. Completed
+        tasks are not included (V1 does not return them).
 
         Args:
             query: Search query string (case-insensitive)
 
         Returns:
-            List of matching tasks, empty list if V2 not available or no matches.
+            List of matching tasks, empty list if no matches.
         """
-        if not await self._ensure_v2_session():
-            return []
-
-        all_tasks = await self._get_all_tasks_v2()
-
-        if not all_tasks:
-            return []
-
-        # Filter tasks by query (case-insensitive search in title and content)
         query_lower = query.lower()
         matches = []
 
-        for task in all_tasks:
-            title = task.get("title", "").lower()
-            content = task.get("content", "").lower()
+        for task in await self._get_all_open_tasks():
+            fields = [task.get("title") or "", task.get("content") or "", task.get("desc") or ""]
+            fields.extend(item.get("title") or "" for item in task.get("items") or [])
 
-            if query_lower in title or query_lower in content:
+            if any(query_lower in field.lower() for field in fields):
                 matches.append(task)
 
         return matches

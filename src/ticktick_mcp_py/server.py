@@ -1209,53 +1209,56 @@ async def remove_tag(
         return format_api_error(e)
 
 
-# ========== V2 Search Tools (AC-011) ==========
+# ========== Search Tools (AC-011) ==========
+
+
+def _match_snippet(task: dict, query: str, width: int = 60) -> Optional[str]:
+    """Return a short excerpt around the first match outside the title."""
+    query_lower = query.lower()
+    texts = [task.get("content") or "", task.get("desc") or ""]
+    texts.extend(item.get("title") or "" for item in task.get("items") or [])
+    for text in texts:
+        pos = text.lower().find(query_lower)
+        if pos >= 0:
+            start = max(0, pos - width // 2)
+            excerpt = " ".join(text[start:start + width + len(query)].split())
+            return ("…" if start > 0 else "") + excerpt + "…"
+    return None
 
 
 @mcp.tool()
 async def search_tasks(query: str) -> str:
     """
-    Search for tasks by title or content.
+    Search open tasks in all lists, including the Inbox.
 
     Args:
         query: Search query string (case-insensitive)
 
-    Returns tasks matching the query in title or content.
-    Requires V2 API credentials (TICKTICK_USERNAME and TICKTICK_PASSWORD).
+    Matches the title, notes (content/description) and checklist items.
+    Completed tasks are not searched.
     """
     try:
         client = await get_client()
 
-        # Ensure V2 session is established
-        if not await client.ensure_v2_session():
-            return client.v2_not_configured_message("search")
-
         tasks = await client.search_tasks(query)
 
         if not tasks:
-            return f"No tasks found matching '{query}'."
-
-        # Get projects for mapping
-        projects = await client.list_projects()
-        project_map = {p.get("id"): p.get("name") for p in projects}
-
-        # Add project names to tasks
-        for task in tasks:
-            pid = task.get("projectId")
-            if pid and pid in project_map:
-                task["_project_name"] = project_map[pid]
+            return f"No open tasks found matching '{query}'."
 
         result = [f"🔍 Search results for '{query}' ({len(tasks)})", ""]
 
-        for task in tasks[:20]:  # Limit to first 20 results
+        for task in tasks[:30]:
             title = task.get("title", "Untitled")
             project_name = task.get("_project_name", "Unknown")
-            status = "✅" if task.get("status") == 2 else "○"
-            result.append(f"  {status} {title}")
+            result.append(f"  ○ {title}")
             result.append(f"     📁 {project_name}")
+            if query.lower() not in title.lower():
+                snippet = _match_snippet(task, query)
+                if snippet:
+                    result.append(f"     📝 {snippet}")
 
-        if len(tasks) > 20:
-            result.append(f"\n  ... and {len(tasks) - 20} more results")
+        if len(tasks) > 30:
+            result.append(f"\n  ... and {len(tasks) - 30} more results")
 
         return "\n".join(result)
     except Exception as e:

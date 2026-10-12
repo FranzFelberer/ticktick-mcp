@@ -2149,26 +2149,31 @@ class TestSearchTasks:
         assert "no" in result.lower() or "found" in result.lower()
 
     @pytest.mark.asyncio
-    async def test_search_tasks_without_v2_returns_message(self):
-        """AC-011: search_tasks returns helpful message without V2."""
-        from ticktick_mcp_py.client import AsyncTickTickClient
+    async def test_search_tasks_does_not_require_v2(self, mock_client):
+        """AC-011: search_tasks works when no V2 session can be established."""
         from ticktick_mcp_py.server import search_tasks
 
-        with patch.object(
-            AsyncTickTickClient, "__new__", lambda cls, *args, **kwargs: MagicMock()
-        ):
-            mock = AsyncTickTickClient(access_token="test")
-            mock.search_tasks = AsyncMock(return_value=[])
-            mock.has_v2_session = MagicMock(return_value=False)
-            mock.ensure_v2_session = AsyncMock(return_value=False)
-            mock.v2_not_configured_message = MagicMock(
-                return_value="V2 API not configured - search requires V2 authentication."
-            )
+        mock_client.ensure_v2_session = AsyncMock(return_value=False)
 
-            with patch("ticktick_mcp_py.server.get_client", return_value=mock):
-                result = await search_tasks(query="test")
+        result = await search_tasks(query="groceries")
 
-                assert "V2" in result or "not configured" in result.lower()
+        assert "Buy groceries" in result
+        mock_client.ensure_v2_session.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_search_tasks_shows_project_and_note_snippet(self, mock_client):
+        """AC-011: results show the list name and where a note matched."""
+        from ticktick_mcp_py.server import search_tasks
+
+        mock_client.search_tasks.return_value = [
+            {"id": "3", "title": "Einkaufen", "_project_name": "Inbox",
+             "content": "Teleskop für Elisa anschauen"},
+        ]
+
+        result = await search_tasks(query="teleskop")
+
+        assert "📁 Inbox" in result
+        assert "Teleskop für Elisa" in result
 
 
 class TestCreateProject:
