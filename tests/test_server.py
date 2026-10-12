@@ -2167,13 +2167,13 @@ class TestSearchTasks:
 
         mock_client.search_tasks.return_value = [
             {"id": "3", "title": "Einkaufen", "_project_name": "Inbox",
-             "content": "Teleskop für Elisa anschauen"},
+             "content": "Teleskop für den Garten anschauen"},
         ]
 
         result = await search_tasks(query="teleskop")
 
         assert "📁 Inbox" in result
-        assert "Teleskop für Elisa" in result
+        assert "Teleskop für den Garten" in result
 
 
 class TestCreateProject:
