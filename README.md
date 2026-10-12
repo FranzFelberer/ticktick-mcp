@@ -15,7 +15,8 @@ A robust MCP server for TickTick based on the `ticktick-py` library.
 - **Direct ID lookup**: Skip title search when task ID is known
 - **Retry logic**: Automatic retry on transient failures
 - OAuth2 authentication via `ticktick-py`
-- **V2 API features** (optional): Completed tasks, Inbox, tags, and search
+- **Search** across all lists and the Inbox (title, notes, checklist items), V1 only
+- **V2 API features** (optional): Completed tasks, Inbox listing, and tags
 
 ## Available MCP Tools
 
@@ -99,7 +100,6 @@ These tools require V2 API credentials (`TICKTICK_USERNAME` and `TICKTICK_PASSWO
 | `list_tags` | List all tags in your account |
 | `add_tag` | Add a tag to a task |
 | `remove_tag` | Remove a tag from a task |
-| `search_tasks` | Search tasks by title or content |
 | `sort_completed_tasks` | Sort completed tasks alphabetically by completedTime |
 
 **Enhanced `list_tasks` with V2:**
@@ -149,10 +149,9 @@ The following features require V2 API credentials (optional):
 - ✅ Inbox project access (`list_tasks(project_name="Inbox")`)
 - ✅ Tag management (`list_tags`, `add_tag`, `remove_tag`)
 - ✅ Listing completed tasks (`list_tasks(status="completed")`)
-- ✅ Search tasks (`search_tasks`)
 - ✅ Sort completed tasks alphabetically (`sort_completed_tasks`)
 
-**Without V2 credentials:** All V1 features work normally. V2 features return helpful messages explaining how to enable them.
+**Without V2 credentials:** All V1 features work normally, including `search_tasks` (open tasks in all lists and the Inbox; completed tasks are not searched). V2 features return a message explaining how to enable them, or that the sign-in was rejected if credentials are set.
 
 **Migrating from cronjob-ticktick:** The `sort_completed_tasks` tool replaces the standalone cronjob-ticktick project for sorting completed tasks alphabetically.
 
@@ -221,7 +220,7 @@ Deploy the MCP server on your own infrastructure (VPS, home server) for remote a
 | `TICKTICK_CLIENT_SECRET` | Yes | OAuth2 client secret |
 | `TOKEN_CACHE_PATH` | No | Path to OAuth token file (default: `/app/data/.token-oauth`) |
 | `HEALTH_PORT` | No | Port for health check endpoint (default: `8080`) |
-| `TICKTICK_USERNAME` | No | Email for V2 API (enables tags, search, completed tasks, Inbox) |
+| `TICKTICK_USERNAME` | No | Email for V2 API (enables tags, completed tasks, Inbox listing) |
 | `TICKTICK_PASSWORD` | No | Password for V2 API (required with username) |
 
 #### OAuth Token Setup

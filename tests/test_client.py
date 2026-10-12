@@ -487,6 +487,19 @@ class TestV2GracefulDegradation:
         assert "completed tasks" in message
 
     @pytest.mark.asyncio
+    async def test_v2_not_configured_message_reports_failed_login(self):
+        """With credentials set, a rejected login is reported as such."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        with patch.dict(os.environ, {"TICKTICK_USERNAME": "u", "TICKTICK_PASSWORD": "p"}):
+            client = AsyncTickTickClient(access_token="test_token")
+            client._v2_login_status = 429
+            message = client.v2_not_configured_message("tags")
+
+            assert "V2 login failed (HTTP 429)" in message
+            assert "not configured" not in message
+
+    @pytest.mark.asyncio
     async def test_ensure_v2_session_returns_true_with_credentials(self):
         """AC-003: _ensure_v2_session returns True when credentials are set and login succeeds."""
         from ticktick_mcp_py.client import AsyncTickTickClient
@@ -1115,9 +1128,8 @@ class TestSearchTasks:
         ]
 
         client = AsyncTickTickClient(access_token="test_token")
-        client._v2_token = "fake_token"
 
-        with patch.object(client, "_get_all_tasks_v2", new_callable=AsyncMock) as mock_get:
+        with patch.object(client, "_get_all_open_tasks", new_callable=AsyncMock) as mock_get:
             mock_get.return_value = mock_tasks
 
             results = await client.search_tasks("groceries")
@@ -1136,9 +1148,8 @@ class TestSearchTasks:
         ]
 
         client = AsyncTickTickClient(access_token="test_token")
-        client._v2_token = "fake_token"
 
-        with patch.object(client, "_get_all_tasks_v2", new_callable=AsyncMock) as mock_get:
+        with patch.object(client, "_get_all_open_tasks", new_callable=AsyncMock) as mock_get:
             mock_get.return_value = mock_tasks
 
             results = await client.search_tasks("milk")
@@ -1156,9 +1167,8 @@ class TestSearchTasks:
         ]
 
         client = AsyncTickTickClient(access_token="test_token")
-        client._v2_token = "fake_token"
 
-        with patch.object(client, "_get_all_tasks_v2", new_callable=AsyncMock) as mock_get:
+        with patch.object(client, "_get_all_open_tasks", new_callable=AsyncMock) as mock_get:
             mock_get.return_value = mock_tasks
 
             results = await client.search_tasks("groceries")
@@ -1166,15 +1176,55 @@ class TestSearchTasks:
             assert len(results) == 1
 
     @pytest.mark.asyncio
-    async def test_search_tasks_returns_empty_without_v2(self):
-        """AC-011: search_tasks returns empty list when V2 not configured."""
+    async def test_search_tasks_works_without_v2(self):
+        """AC-011: search_tasks uses V1 only and needs no V2 credentials."""
         from ticktick_mcp_py.client import AsyncTickTickClient
 
         with patch.dict(os.environ, {}, clear=True):
             client = AsyncTickTickClient(access_token="test_token")
-            results = await client.search_tasks("test")
 
-            assert results == []
+            with patch.object(client, "_get_all_open_tasks", new_callable=AsyncMock) as mock_get:
+                mock_get.return_value = [{"id": "1", "title": "Test task"}]
+
+                results = await client.search_tasks("test")
+
+                assert len(results) == 1
+
+    @pytest.mark.asyncio
+    async def test_search_tasks_searches_checklist_items(self):
+        """AC-011: search_tasks matches checklist item titles."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        mock_tasks = [
+            {"id": "1", "title": "Packliste", "items": [{"title": "Sonnenzelt"}]},
+            {"id": "2", "title": "Other", "content": None, "items": None},
+        ]
+
+        client = AsyncTickTickClient(access_token="test_token")
+
+        with patch.object(client, "_get_all_open_tasks", new_callable=AsyncMock) as mock_get:
+            mock_get.return_value = mock_tasks
+
+            results = await client.search_tasks("sonnenzelt")
+
+            assert [r["id"] for r in results] == ["1"]
+
+    @pytest.mark.asyncio
+    async def test_get_all_open_tasks_includes_inbox(self):
+        """AC-011: the V1 "inbox" alias adds Inbox tasks to the search scope."""
+        from ticktick_mcp_py.client import AsyncTickTickClient
+
+        client = AsyncTickTickClient(access_token="test_token")
+
+        with patch.object(client, "list_tasks", new_callable=AsyncMock) as mock_list, \
+                patch.object(client, "_request", new_callable=AsyncMock) as mock_request:
+            mock_list.return_value = [{"id": "1", "title": "A", "_project_name": "Privat"}]
+            mock_request.return_value = {"tasks": [{"id": "2", "title": "B"}]}
+
+            tasks = await client._get_all_open_tasks()
+
+            mock_request.assert_called_once_with("GET", "/project/inbox/data")
+            assert [t["_project_name"] for t in tasks] == ["Privat", "Inbox"]
 
     @pytest.mark.asyncio
     async def test_search_tasks_returns_empty_for_no_matches(self):
@@ -1186,9 +1236,8 @@ class TestSearchTasks:
         ]
 
         client = AsyncTickTickClient(access_token="test_token")
-        client._v2_token = "fake_token"
 
-        with patch.object(client, "_get_all_tasks_v2", new_callable=AsyncMock) as mock_get:
+        with patch.object(client, "_get_all_open_tasks", new_callable=AsyncMock) as mock_get:
             mock_get.return_value = mock_tasks
 
             results = await client.search_tasks("xyz123")
