@@ -7,7 +7,9 @@ This module provides:
 """
 
 import asyncio
+import json
 import secrets
+import time
 from datetime import datetime, timedelta
 from typing import Optional, Dict, Any, List
 import httpx
@@ -819,6 +821,32 @@ class AsyncTickTickClient:
         return matches
 
 
+def _load_valid_cached_token(token_cache_path: str) -> Optional[Dict[str, Any]]:
+    """Read the token cache directly and return it only if still valid.
+
+    ticktick-py's OAuth2 constructor unconditionally falls back to an
+    interactive webbrowser-open + blocking input() re-auth flow when the
+    cached token is missing or expired (TickTick issues no refresh_token,
+    per ticktick.oauth2.OAuth2.validate_token). That flow cannot complete
+    inside this MCP server's non-interactive stdio subprocess -- stdin is
+    the JSON-RPC channel, not a TTY -- so an expired token must be caught
+    here and turned into a clean error before OAuth2() is ever constructed.
+    """
+    try:
+        with open(token_cache_path) as f:
+            token_info = json.load(f)
+    except (IOError, json.JSONDecodeError):
+        return None
+
+    if not token_info or "expire_time" not in token_info:
+        return None
+
+    if token_info["expire_time"] - int(time.time()) < 60:
+        return None
+
+    return token_info
+
+
 async def get_client() -> AsyncTickTickClient:
     """Get or create the singleton AsyncTickTickClient instance (AC-002).
 
@@ -826,7 +854,7 @@ async def get_client() -> AsyncTickTickClient:
         The singleton client instance
 
     Raises:
-        ValueError: If no OAuth token is found
+        ValueError: If no valid OAuth token is found
     """
     global _client_instance
 
@@ -835,7 +863,16 @@ async def get_client() -> AsyncTickTickClient:
             client_id, client_secret = get_credentials()
             token_cache_path = get_token_cache_path()
 
-            # Initialize OAuth2 manager to load token from cache
+            if _load_valid_cached_token(token_cache_path) is None:
+                raise ValueError(
+                    f"No valid OAuth token at {token_cache_path}. "
+                    "The cached token is missing or expired and TickTick "
+                    "issues no refresh_token, so it must be renewed "
+                    "interactively from a real terminal (not via an MCP "
+                    "tool call). Run: uv run ticktick-mcp-reauth"
+                )
+
+            # Cache already validated above -- safe to let OAuth2 load it.
             auth_client = OAuth2(
                 client_id=client_id,
                 client_secret=client_secret,

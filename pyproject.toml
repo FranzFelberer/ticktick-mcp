@@ -31,3 +31,4 @@ packages = ["src/ticktick_mcp_py"]
 
 [project.scripts]
 ticktick-mcp = "ticktick_mcp_py.server:main"
+ticktick-mcp-reauth = "ticktick_mcp_py.reauth:main"

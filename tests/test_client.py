@@ -201,40 +201,90 @@ class TestClientSingleton:
 
         with patch("ticktick_mcp_py.client.get_credentials") as mock_creds:
             with patch("ticktick_mcp_py.client.get_token_cache_path") as mock_path:
-                with patch("ticktick_mcp_py.client.OAuth2") as mock_oauth:
-                    mock_creds.return_value = ("client_id", "client_secret")
-                    mock_path.return_value = ".token-oauth"
-                    mock_oauth.return_value.access_token_info = {
-                        "access_token": "test_token"
-                    }
+                with patch("ticktick_mcp_py.client._load_valid_cached_token") as mock_load:
+                    with patch("ticktick_mcp_py.client.OAuth2") as mock_oauth:
+                        mock_creds.return_value = ("client_id", "client_secret")
+                        mock_path.return_value = ".token-oauth"
+                        mock_load.return_value = {"access_token": "cached_token"}
+                        mock_oauth.return_value.access_token_info = {
+                            "access_token": "test_token"
+                        }
 
-                    client1 = await get_client()
-                    client2 = await get_client()
+                        client1 = await get_client()
+                        client2 = await get_client()
 
-                    assert client1 is client2
-                    # OAuth should only be called once
-                    assert mock_oauth.call_count == 1
+                        assert client1 is client2
+                        # OAuth should only be called once
+                        assert mock_oauth.call_count == 1
 
         _reset_client()
 
     @pytest.mark.asyncio
     async def test_get_client_raises_without_token(self):
-        """get_client raises ValueError if no OAuth token exists."""
+        """get_client raises ValueError if no valid cached OAuth token exists."""
         from ticktick_mcp_py.client import get_client, _reset_client
 
         _reset_client()
 
         with patch("ticktick_mcp_py.client.get_credentials") as mock_creds:
             with patch("ticktick_mcp_py.client.get_token_cache_path") as mock_path:
-                with patch("ticktick_mcp_py.client.OAuth2") as mock_oauth:
+                with patch("ticktick_mcp_py.client._load_valid_cached_token") as mock_load:
                     mock_creds.return_value = ("client_id", "client_secret")
                     mock_path.return_value = ".token-oauth"
-                    mock_oauth.return_value.access_token_info = None
+                    mock_load.return_value = None
 
-                    with pytest.raises(ValueError, match="No OAuth token found"):
+                    with pytest.raises(ValueError, match="No valid OAuth token"):
                         await get_client()
 
         _reset_client()
+
+
+class TestLoadValidCachedToken:
+    """Tests for _load_valid_cached_token (guards against ticktick-py's
+    OAuth2 falling back to an interactive webbrowser+input() re-auth flow
+    when called from inside the non-interactive MCP server subprocess)."""
+
+    def test_returns_none_when_file_missing(self, tmp_path):
+        from ticktick_mcp_py.client import _load_valid_cached_token
+
+        missing_path = str(tmp_path / "does-not-exist.json")
+
+        assert _load_valid_cached_token(missing_path) is None
+
+    def test_returns_none_when_expired(self, tmp_path):
+        import json
+        import time
+        from ticktick_mcp_py.client import _load_valid_cached_token
+
+        cache_path = tmp_path / ".token-oauth"
+        cache_path.write_text(json.dumps({
+            "access_token": "stale_token",
+            "expire_time": int(time.time()) - 3600,
+        }))
+
+        assert _load_valid_cached_token(str(cache_path)) is None
+
+    def test_returns_token_when_valid(self, tmp_path):
+        import json
+        import time
+        from ticktick_mcp_py.client import _load_valid_cached_token
+
+        cache_path = tmp_path / ".token-oauth"
+        token_info = {
+            "access_token": "fresh_token",
+            "expire_time": int(time.time()) + 3600,
+        }
+        cache_path.write_text(json.dumps(token_info))
+
+        assert _load_valid_cached_token(str(cache_path)) == token_info
+
+    def test_returns_none_on_malformed_json(self, tmp_path):
+        from ticktick_mcp_py.client import _load_valid_cached_token
+
+        cache_path = tmp_path / ".token-oauth"
+        cache_path.write_text("not valid json")
+
+        assert _load_valid_cached_token(str(cache_path)) is None
 
 
 class TestClientRetry:

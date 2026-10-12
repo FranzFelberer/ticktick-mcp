@@ -226,9 +226,14 @@ Deploy the MCP server on your own infrastructure (VPS, home server) for remote a
 
 #### OAuth Token Setup
 
-The OAuth token must be generated locally first:
+The OAuth token must be generated locally first. TickTick issues no
+refresh_token, so this step has to be repeated from a real terminal
+whenever the cached token expires -- the MCP server itself will not (and
+cannot) do this interactively, since its stdin/stdout are reserved for the
+MCP protocol, not a human typing into a browser-login prompt.
 
-1. Run the server locally once to complete OAuth flow
+1. Run `uv run ticktick-mcp-reauth` locally to complete the OAuth flow
+   (opens a browser; paste the redirected URL back when prompted)
 2. Copy the generated `.token-oauth` file to your Docker volume:
    ```bash
    docker cp .token-oauth ticktick-mcp:/app/data/.token-oauth
@@ -264,10 +269,11 @@ HEALTH_PORT=9090
 
 ## Troubleshooting
 
-### "No OAuth token found"
+### "No valid OAuth token at ..."
 
-The OAuth token file is missing or invalid:
-1. Complete OAuth authentication locally first
+The OAuth token file is missing or expired (TickTick issues no
+refresh_token, so this cannot self-heal):
+1. Run `uv run ticktick-mcp-reauth` locally to renew it
 2. Ensure the token file is accessible in the container
 3. Check `TOKEN_CACHE_PATH` environment variable
 
