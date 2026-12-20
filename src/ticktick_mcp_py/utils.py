@@ -7,7 +7,7 @@ This module contains helper functions for:
 """
 
 from typing import Optional, List, Dict, Any, Literal
-from datetime import datetime
+from datetime import date, datetime
 import requests
 
 # Type alias for match modes
@@ -56,6 +56,27 @@ def format_date_for_api(date_str: str) -> str:
     else:
         # Date only, add midnight time
         return f"{date_str}T00:00:00+0000"
+
+
+def date_to_stamp(date_str: Optional[str] = None) -> int:
+    """Convert YYYY-MM-DD to the YYYYMMDD int used by the habit API.
+
+    Without an argument, today's local date is used.
+
+    Raises:
+        ValueError: If date_str is not a valid YYYY-MM-DD date.
+    """
+    if date_str is None:
+        day = date.today()
+    else:
+        day = datetime.strptime(date_str, "%Y-%m-%d").date()
+    return int(day.strftime("%Y%m%d"))
+
+
+def stamp_to_date(stamp: int) -> str:
+    """Convert a YYYYMMDD int from the habit API to YYYY-MM-DD."""
+    s = str(stamp)
+    return f"{s[0:4]}-{s[4:6]}-{s[6:8]}"
 
 
 def format_api_error(error: Exception) -> str:

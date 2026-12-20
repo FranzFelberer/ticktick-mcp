@@ -4,6 +4,8 @@ This module contains only MCP tool definitions.
 All utility functions, models, and client logic are in separate modules.
 """
 
+import re
+from datetime import date as date_type, timedelta
 from typing import Optional, List, Dict, Any
 from mcp.server.fastmcp import FastMCP
 
@@ -14,6 +16,8 @@ from ticktick_mcp_py.utils import (
     format_api_error,
     find_task_by_title,
     MatchMode,
+    date_to_stamp,
+    stamp_to_date,
 )
 from ticktick_mcp_py.filters import apply_filters
 from ticktick_mcp_py.gtd import (
@@ -1384,6 +1388,378 @@ async def delete_project(
             return "Failed to delete project. The V2 API returned no data."
 
         return f"Project '{project_name}' (ID: {project_id}) has been deleted."
+    except Exception as e:
+        return format_api_error(e)
+
+
+# ========== Habits (Open API V1) ==========
+
+VALID_HABIT_TYPES = {"Boolean", "Real"}
+HABIT_STATUS_ACTIVE = 0
+HABIT_STATUS_ARCHIVED = 1
+_REMINDER_RE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
+
+
+def _validate_reminders(reminders: List[str]) -> Optional[str]:
+    """Return an error message if a reminder is not HH:MM, else None."""
+    bad = [r for r in reminders if not _REMINDER_RE.match(r)]
+    if bad:
+        return (
+            f"Invalid reminder time(s): {', '.join(bad)}. "
+            "Use 24h HH:MM, e.g. '08:00'."
+        )
+    return None
+
+
+def _format_habit_line(habit: Dict[str, Any]) -> str:
+    """Format a habit as one readable line."""
+    parts = [f"- {habit.get('name', '')} (ID: {habit.get('id', '')})"]
+    if habit.get("status") == HABIT_STATUS_ARCHIVED:
+        parts.append("[archived]")
+    if habit.get("type") == "Real":
+        parts.append(f"goal {habit.get('goal')} {habit.get('unit', '')}".rstrip())
+    if habit.get("repeatRule"):
+        parts.append(habit["repeatRule"])
+    if habit.get("reminders"):
+        parts.append(f"reminders {', '.join(habit['reminders'])}")
+    return " | ".join(parts)
+
+
+async def _resolve_habit(client: Any, habit: str) -> Dict[str, Any]:
+    """Find an active habit by ID or name (exact, then unique partial match).
+
+    Archived habits are not in the habit list; they can only be found by ID.
+
+    Raises:
+        LookupError: With a readable message if no unique habit matches.
+    """
+    habits = await client.list_habits()
+    for h in habits:
+        if h.get("id") == habit:
+            return h
+
+    needle = habit.lower()
+    exact = [h for h in habits if h.get("name", "").lower() == needle]
+    if len(exact) == 1:
+        return exact[0]
+
+    partial = [h for h in habits if needle in h.get("name", "").lower()]
+    if len(partial) == 1:
+        return partial[0]
+
+    if len(exact) > 1 or len(partial) > 1:
+        names = ", ".join(h.get("name", "") for h in (exact or partial))
+        raise LookupError(f"Habit '{habit}' is ambiguous. Matches: {names}")
+
+    # Not in the active list: try it as an ID (archived habits)
+    if re.fullmatch(r"[0-9a-f]{24}", habit):
+        try:
+            return await client.get_habit(habit)
+        except Exception:
+            pass
+
+    available = ", ".join(h.get("name", "") for h in habits) or "none"
+    raise LookupError(f"Habit '{habit}' not found. Active habits: {available}")
+
+
+@mcp.tool()
+async def list_habits() -> str:
+    """Lists all active TickTick habits (archived habits are not included)."""
+    try:
+        client = await get_client()
+        habits = await client.list_habits()
+        if not habits:
+            return "No habits found."
+        return "\n".join(_format_habit_line(h) for h in habits)
+    except Exception as e:
+        return format_api_error(e)
+
+
+@mcp.tool()
+async def get_habit(habit: str) -> str:
+    """
+    Shows the details of one habit.
+
+    Args:
+        habit: Habit name (exact or unique partial match) or habit ID.
+            Archived habits can only be found by ID.
+    """
+    try:
+        client = await get_client()
+        h = await _resolve_habit(client, habit)
+        lines = [
+            f"Habit: {h.get('name', '')}",
+            f"  ID: {h.get('id', '')}",
+            f"  Status: {'archived' if h.get('status') == HABIT_STATUS_ARCHIVED else 'active'}",
+            f"  Type: {h.get('type', '')} (goal {h.get('goal')} {h.get('unit', '')}, step {h.get('step')})",
+            f"  Repeat: {h.get('repeatRule', '')}",
+            f"  Reminders: {', '.join(h.get('reminders') or []) or 'none'}",
+            f"  Total check-ins: {h.get('totalCheckIns', 0)}",
+        ]
+        if h.get("encouragement"):
+            lines.append(f"  Encouragement: {h['encouragement']}")
+        if h.get("targetStartDate"):
+            lines.append(f"  Start: {stamp_to_date(h['targetStartDate'])}")
+        return "\n".join(lines)
+    except LookupError as e:
+        return str(e)
+    except Exception as e:
+        return format_api_error(e)
+
+
+@mcp.tool()
+async def create_habit(
+    name: str,
+    repeat_rule: str = "RRULE:FREQ=DAILY;INTERVAL=1",
+    reminders: Optional[List[str]] = None,
+    habit_type: str = "Boolean",
+    goal: float = 1.0,
+    step: float = 1.0,
+    unit: str = "Count",
+    color: Optional[str] = None,
+    encouragement: Optional[str] = None,
+) -> str:
+    """
+    Creates a habit in TickTick.
+
+    Args:
+        name: Habit name
+        repeat_rule: RRULE (default daily). Examples:
+            'RRULE:FREQ=DAILY;INTERVAL=1',
+            'RRULE:FREQ=WEEKLY;INTERVAL=1;BYDAY=MO,WE,FR'
+        reminders: Reminder times in 24h local time, e.g. ['08:00', '20:30']
+        habit_type: 'Boolean' (done / not done) or 'Real' (amount, e.g. 10 minutes)
+        goal: Daily goal (1 for Boolean; amount for Real, e.g. 10)
+        step: Amount added per quick check-in in the app (Real habits)
+        unit: Unit of the goal (e.g. 'Count', 'Minute', 'Glass')
+        color: Optional hex color (e.g. '#4D8CF5')
+        encouragement: Optional motivational text shown in the app
+    """
+    try:
+        if habit_type not in VALID_HABIT_TYPES:
+            return (
+                f"Invalid habit_type '{habit_type}'. "
+                f"Must be one of: {', '.join(sorted(VALID_HABIT_TYPES))}"
+            )
+        if reminders:
+            error = _validate_reminders(reminders)
+            if error:
+                return error
+
+        client = await get_client()
+
+        for h in await client.list_habits():
+            if h.get("name", "").lower() == name.lower():
+                return f"Habit already exists: {h.get('name')} (ID: {h.get('id')})"
+
+        habit_data: Dict[str, Any] = {
+            "name": name,
+            "type": habit_type,
+            "goal": goal,
+            "step": step,
+            "unit": unit,
+            "repeatRule": repeat_rule,
+            "reminders": reminders or [],
+        }
+        if color:
+            habit_data["color"] = color
+        if encouragement:
+            habit_data["encouragement"] = encouragement
+
+        created = await client.create_habit(habit_data)
+        return f"Habit created: {created.get('name')} (ID: {created.get('id')})"
+    except Exception as e:
+        return format_api_error(e)
+
+
+@mcp.tool()
+async def update_habit(
+    habit: str,
+    name: Optional[str] = None,
+    repeat_rule: Optional[str] = None,
+    reminders: Optional[List[str]] = None,
+    goal: Optional[float] = None,
+    step: Optional[float] = None,
+    unit: Optional[str] = None,
+    color: Optional[str] = None,
+    encouragement: Optional[str] = None,
+) -> str:
+    """
+    Updates a habit. Only the given fields change.
+
+    Args:
+        habit: Habit name (exact or unique partial match) or habit ID
+        name: New name
+        repeat_rule: New RRULE (e.g. 'RRULE:FREQ=DAILY;INTERVAL=1')
+        reminders: New reminder times in 24h local time (replaces all);
+            [] removes all reminders
+        goal: New daily goal
+        step: New step for quick check-ins
+        unit: New unit
+        color: New hex color
+        encouragement: New motivational text
+
+    Note: a changed reminder time may only reach the phone app after it syncs.
+    """
+    try:
+        if reminders:
+            error = _validate_reminders(reminders)
+            if error:
+                return error
+
+        changes: Dict[str, Any] = {}
+        if name is not None:
+            changes["name"] = name
+        if repeat_rule is not None:
+            changes["repeatRule"] = repeat_rule
+        if reminders is not None:
+            changes["reminders"] = reminders
+        if goal is not None:
+            changes["goal"] = goal
+        if step is not None:
+            changes["step"] = step
+        if unit is not None:
+            changes["unit"] = unit
+        if color is not None:
+            changes["color"] = color
+        if encouragement is not None:
+            changes["encouragement"] = encouragement
+
+        if not changes:
+            return "Nothing to update: no fields given."
+
+        client = await get_client()
+        h = await _resolve_habit(client, habit)
+        updated = await client.update_habit(h["id"], changes)
+        return (
+            f"Habit updated: {updated.get('name', h.get('name'))} "
+            f"(ID: {h['id']}); changed: {', '.join(sorted(changes))}"
+        )
+    except LookupError as e:
+        return str(e)
+    except Exception as e:
+        return format_api_error(e)
+
+
+@mcp.tool()
+async def archive_habit(habit: str, archived: bool = True) -> str:
+    """
+    Archives a habit (or restores it with archived=False).
+
+    The Open API has no delete for habits; archiving hides the habit from
+    the habit list while keeping its history. Archived habits can only be
+    addressed by ID.
+
+    Args:
+        habit: Habit name (exact or unique partial match) or habit ID
+        archived: True to archive, False to restore
+    """
+    try:
+        client = await get_client()
+        h = await _resolve_habit(client, habit)
+        status = HABIT_STATUS_ARCHIVED if archived else HABIT_STATUS_ACTIVE
+        await client.update_habit(h["id"], {"status": status})
+        action = "archived" if archived else "restored"
+        return f"Habit {action}: {h.get('name')} (ID: {h['id']})"
+    except LookupError as e:
+        return str(e)
+    except Exception as e:
+        return format_api_error(e)
+
+
+@mcp.tool()
+async def checkin_habit(
+    habit: str,
+    date: Optional[str] = None,
+    value: Optional[float] = None,
+) -> str:
+    """
+    Checks in a habit for one day (creates or overwrites that day's check-in).
+
+    Args:
+        habit: Habit name (exact or unique partial match) or habit ID
+        date: Day as YYYY-MM-DD (default: today, local time)
+        value: Amount for that day. Default: the habit's goal, i.e. done.
+            For Real habits pass the amount (e.g. 5 of a 10-minute goal).
+    """
+    try:
+        try:
+            stamp = date_to_stamp(date)
+        except ValueError:
+            return f"Invalid date '{date}'. Use YYYY-MM-DD."
+
+        client = await get_client()
+        h = await _resolve_habit(client, habit)
+        goal = h.get("goal") or 1.0
+        amount = goal if value is None else value
+        await client.checkin_habit(h["id"], stamp, value=amount, goal=goal)
+        return (
+            f"Checked in: {h.get('name')} on {stamp_to_date(stamp)} "
+            f"({amount:g}/{goal:g} {h.get('unit', '')})".rstrip()
+        )
+    except LookupError as e:
+        return str(e)
+    except Exception as e:
+        return format_api_error(e)
+
+
+@mcp.tool()
+async def get_habit_checkins(
+    habits: Optional[List[str]] = None,
+    from_date: Optional[str] = None,
+    to_date: Optional[str] = None,
+) -> str:
+    """
+    Shows check-ins of habits in a date range.
+
+    Args:
+        habits: Habit names or IDs (default: all active habits)
+        from_date: Start day YYYY-MM-DD (default: 6 days before to_date)
+        to_date: End day YYYY-MM-DD (default: today, local time)
+    """
+    try:
+        try:
+            end = date_to_stamp(to_date)
+            if from_date is None:
+                end_day = date_type.fromisoformat(stamp_to_date(end))
+                start = date_to_stamp((end_day - timedelta(days=6)).isoformat())
+            else:
+                start = date_to_stamp(from_date)
+        except ValueError:
+            return "Invalid date. Use YYYY-MM-DD."
+        if start > end:
+            return "from_date must not be after to_date."
+
+        client = await get_client()
+        if habits:
+            selected = [await _resolve_habit(client, name) for name in habits]
+        else:
+            selected = await client.list_habits()
+        if not selected:
+            return "No habits found."
+
+        by_id = {h["id"]: h for h in selected}
+        result = await client.get_habit_checkins(list(by_id), start, end)
+        checkins_by_id: Dict[str, List[Dict[str, Any]]] = {}
+        for entry in result or []:
+            checkins_by_id.setdefault(entry.get("habitId"), []).extend(
+                entry.get("checkins") or []
+            )
+
+        lines = [f"Check-ins {stamp_to_date(start)} to {stamp_to_date(end)}:"]
+        for hid, h in by_id.items():
+            entries = sorted(checkins_by_id.get(hid, []), key=lambda c: c.get("stamp", 0))
+            if not entries:
+                lines.append(f"- {h.get('name')}: none")
+                continue
+            days = ", ".join(
+                f"{stamp_to_date(c['stamp'])} ({c.get('value', 0):g}/{c.get('goal', 1):g})"
+                for c in entries
+            )
+            lines.append(f"- {h.get('name')}: {days}")
+        return "\n".join(lines)
+    except LookupError as e:
+        return str(e)
     except Exception as e:
         return format_api_error(e)
 
