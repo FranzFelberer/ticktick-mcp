@@ -427,6 +427,8 @@ POST /open/v1/habit/{habitId}/checkin
 
 Response: `{"habitId": "...", "checkins": [{"stamp": 20260407, "value": 1.0, "goal": 1.0, ...}]}`.
 A second check-in for the same `stamp` overwrites the first.
+*Verified:* a check-in with `value` equal to `goal` and no `status` (stored as
+`status` 0) shows as done in the app.
 
 ### Get Habit Check-Ins
 
