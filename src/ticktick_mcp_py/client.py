@@ -87,6 +87,7 @@ class AsyncTickTickClient:
         method: str,
         path: str,
         json: Optional[Dict[str, Any]] = None,
+        params: Optional[Dict[str, Any]] = None,
     ) -> Any:
         """Make an HTTP request with retry logic.
 
@@ -94,6 +95,7 @@ class AsyncTickTickClient:
             method: HTTP method (GET, POST, DELETE)
             path: API path (e.g., /project, /task)
             json: Optional JSON body for POST requests
+            params: Optional query parameters
 
         Returns:
             Parsed JSON response
@@ -108,7 +110,9 @@ class AsyncTickTickClient:
 
         for attempt in range(MAX_RETRIES):
             try:
-                response = await client.request(method, path, json=json)
+                response = await client.request(
+                    method, path, json=json, params=params
+                )
                 response.raise_for_status()
                 if response.text:
                     return response.json()
@@ -222,6 +226,73 @@ class AsyncTickTickClient:
             Response dictionary (may be empty)
         """
         return await self._request("DELETE", f"/project/{project_id}/task/{task_id}")
+
+    # ========== Habits (Open API V1) ==========
+
+    async def list_habits(self) -> List[Dict[str, Any]]:
+        """Get all habits, including archived ones (status 1)."""
+        return await self._request("GET", "/habit")
+
+    async def get_habit(self, habit_id: str) -> Dict[str, Any]:
+        """Get a single habit by ID."""
+        return await self._request("GET", f"/habit/{habit_id}")
+
+    async def create_habit(self, habit_data: Dict[str, Any]) -> Dict[str, Any]:
+        """Create a habit. habit_data must contain at least "name"."""
+        return await self._request("POST", "/habit", json=habit_data)
+
+    async def update_habit(
+        self, habit_id: str, habit_data: Dict[str, Any]
+    ) -> Dict[str, Any]:
+        """Update a habit with the given fields."""
+        return await self._request("POST", f"/habit/{habit_id}", json=habit_data)
+
+    async def checkin_habit(
+        self,
+        habit_id: str,
+        stamp: int,
+        value: float = 1.0,
+        goal: Optional[float] = None,
+    ) -> Dict[str, Any]:
+        """Create or update the check-in of a habit for one day.
+
+        Args:
+            habit_id: The habit ID
+            stamp: Day as int in YYYYMMDD format (e.g., 20260407)
+            value: Check-in value (1.0 for yes/no habits, amount otherwise)
+            goal: Optional goal for that day (API default 1.0)
+        """
+        payload: Dict[str, Any] = {"stamp": stamp, "value": value}
+        if goal is not None:
+            payload["goal"] = goal
+        return await self._request(
+            "POST", f"/habit/{habit_id}/checkin", json=payload
+        )
+
+    async def get_habit_checkins(
+        self, habit_ids: List[str], from_stamp: int, to_stamp: int
+    ) -> List[Dict[str, Any]]:
+        """Get check-ins of one or more habits in a date range.
+
+        Args:
+            habit_ids: Habit IDs
+            from_stamp: First day, YYYYMMDD int (inclusive)
+            to_stamp: Last day, YYYYMMDD int (inclusive)
+
+        The API treats "to" as exclusive (verified live 2026-12-20: from=to
+        returns nothing), so one day is added here.
+        """
+        last_day = datetime.strptime(str(to_stamp), "%Y%m%d")
+        api_to = int((last_day + timedelta(days=1)).strftime("%Y%m%d"))
+        return await self._request(
+            "GET",
+            "/habit/checkins",
+            params={
+                "habitIds": ",".join(habit_ids),
+                "from": from_stamp,
+                "to": api_to,
+            },
+        )
 
     async def close(self) -> None:
         """Close the HTTP client."""

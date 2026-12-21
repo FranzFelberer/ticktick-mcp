@@ -17,6 +17,7 @@ A robust MCP server for TickTick based on the `ticktick-py` library.
 - OAuth2 authentication via `ticktick-py`
 - **Search** across all lists and the Inbox (title, notes, checklist items), V1 only
 - **V2 API features** (optional): Completed tasks, Inbox listing, and tags
+- **Habits**: List, create, update, archive, check in and review habits (V1 only)
 
 ## Available MCP Tools
 
@@ -43,6 +44,43 @@ A robust MCP server for TickTick based on the `ticktick-py` library.
 | Tool | Description |
 |------|-------------|
 | `list_projects` | List all projects/lists |
+
+### Habits
+
+Uses the official Open API (`/open/v1/habit`), so the normal OAuth token is
+enough; no V2 credentials needed. Habits are addressed by name (exact or
+unique partial match) or by ID.
+
+| Tool | Description |
+|------|-------------|
+| `list_habits` | List active habits with repeat rule and reminder times |
+| `get_habit` | Show one habit (type, goal, repeat rule, reminders, check-in count) |
+| `create_habit` | Create a habit: name, RRULE (default daily), reminders (`HH:MM`), type `Boolean` or `Real` with goal/unit |
+| `update_habit` | Change only the given fields (name, repeat rule, reminders, goal, step, unit, color, encouragement) |
+| `archive_habit` | Archive a habit (`archived=False` restores it) |
+| `checkin_habit` | Check in for a day (default today); value defaults to the goal, i.e. done |
+| `get_habit_checkins` | Check-ins of all or selected habits for a date range (default last 7 days) |
+
+```python
+create_habit(name="Read", reminders=["21:00"])
+create_habit(name="Drink water", habit_type="Real", goal=8, unit="Glass")
+checkin_habit("Read")                               # today, done
+checkin_habit("water", date="2026-04-07", value=3)  # 3 of 8 glasses
+get_habit_checkins(from_date="2026-04-01", to_date="2026-04-07")
+```
+
+**API behaviour and limits (verified against the live API, December 2026):**
+
+1. Reminder times are plain `HH:MM` without a time zone; the app uses the
+   phone's local time.
+2. The Open API has no delete for habits. Archiving sets `status` to `1`;
+   archived habits disappear from `GET /habit` and can only be addressed by ID.
+3. The check-in range endpoint treats `to` as exclusive; the client adds one
+   day so that `to_date` is inclusive.
+4. Observed once, not yet confirmed: a reminder time changed through the API
+   did not reach the phone's alarm, while a newly created habit was scheduled
+   on the phone within about 30 seconds. If a changed reminder does not fire,
+   open the TickTick app to let it sync.
 
 ### GTD (Getting Things Done) Tools
 

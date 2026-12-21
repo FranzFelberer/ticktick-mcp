@@ -360,6 +360,117 @@ Authorization: Bearer {{token}}
 
 ---
 
+## Habit
+
+> Added from the official Open API documentation (section "Habit"). Notes
+> marked *verified* were checked against the live API in December 2026.
+
+### Get All Habits
+
+```
+GET /open/v1/habit
+```
+
+Returns an array of Habit. *Verified:* archived habits (`status` 1) are not included.
+
+### Get Habit By Habit ID
+
+```
+GET /open/v1/habit/{habitId}
+```
+
+Returns one Habit, archived ones included.
+
+### Create Habit
+
+```
+POST /open/v1/habit
+```
+
+Body: Habit fields, `name` required (max. 1000 characters). Example:
+
+```json
+{
+  "name": "Read",
+  "type": "Boolean",
+  "goal": 1.0,
+  "step": 1.0,
+  "unit": "Count",
+  "repeatRule": "RRULE:FREQ=DAILY;INTERVAL=1",
+  "reminders": ["21:00"]
+}
+```
+
+### Update Habit
+
+```
+POST /open/v1/habit/{habitId}
+```
+
+Body: any Habit fields. *Verified:* a partial body (e.g. `{"status": 1}`)
+changes only those fields; the others stay.
+
+### Create Or Update Habit Check-In
+
+```
+POST /open/v1/habit/{habitId}/checkin
+```
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `stamp` *required* | integer | Day in `YYYYMMDD` format, e.g. `20260407` |
+| `time` | string | Check-in time, `yyyy-MM-dd'T'HH:mm:ssZ` |
+| `opTime` | string | Operation time, `yyyy-MM-dd'T'HH:mm:ssZ` |
+| `value` | number | Check-in value, default `1.0` |
+| `goal` | number | Check-in goal, default `1.0` |
+| `status` | integer | Check-in status (values not documented) |
+
+Response: `{"habitId": "...", "checkins": [{"stamp": 20260407, "value": 1.0, "goal": 1.0, ...}]}`.
+A second check-in for the same `stamp` overwrites the first.
+*Verified:* a check-in with `value` equal to `goal` and no `status` (stored as
+`status` 0) shows as done in the app.
+
+### Get Habit Check-Ins
+
+```
+GET /open/v1/habit/checkins?habitIds={id1},{id2}&from={YYYYMMDD}&to={YYYYMMDD}
+```
+
+Returns an array of `{"habitId", "year", "checkins": [...]}`.
+*Verified:* `to` is exclusive (`from=20261220&to=20261220` returns nothing,
+`to=20261221` returns the check-in of 20 December).
+
+### Habit Object
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `id` | string | Habit identifier |
+| `name` | string | Habit name |
+| `iconRes` | string | Icon resource, e.g. `habit_reading` |
+| `color` | string | Hex color |
+| `sortOrder` | integer | Sort order |
+| `status` | integer | *Verified:* 0 = active, 1 = archived (other values not documented) |
+| `archivedTime` | string | Archive timestamp (stayed `null` after archiving via `status` 1) |
+| `encouragement` | string | Motivational text |
+| `totalCheckIns` | integer | Number of check-ins |
+| `createdTime`, `modifiedTime` | string | Timestamps |
+| `type` | string | `Boolean` (done / not done) or `Real` (amount) |
+| `goal` | number | Daily goal |
+| `step` | number | Amount per quick check-in |
+| `unit` | string | Unit, e.g. `Count`, `Minute` |
+| `etag` | string | Version tag |
+| `repeatRule` | string | RRULE, e.g. `RRULE:FREQ=WEEKLY;INTERVAL=1;BYDAY=MO,WE,FR` |
+| `reminders` | array | Reminder times `HH:MM`, no time zone |
+| `recordEnable` | boolean | Whether a note can be recorded per check-in |
+| `sectionId` | string | Section (morning/afternoon/night group in the app) |
+| `targetDays` | integer | Target number of days |
+| `targetStartDate` | integer | Start day `YYYYMMDD` |
+| `completedCycles` | integer | Completed cycles |
+| `exDates` | array | Excluded dates |
+| `style` | integer | Display style |
+
+---
+
 ## Data Models
 
 ### Task Object
