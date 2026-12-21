@@ -129,6 +129,17 @@ gtd_get_someday_tasks()
 - `partial` - Title contains search term (default)
 - `fuzzy` - Allows typos using Levenshtein distance
 
+### Dates and Time Zones
+
+Dates and times without an offset are local wall-clock time: `due_date="2026-12-22T10:00"`
+means 10:00 in `time_zone` if given, otherwise in the server's local time zone
+(`update_task` uses the task's own time zone). Daylight saving time is taken from
+the date itself. A plain date (`2026-12-22`) creates an all-day task at local
+midnight, as the TickTick app does; a date with a time creates a timed task,
+unless `all_day` says otherwise. Values with an explicit offset (`+0100`, `Z`)
+are sent unchanged. Dates shown by `list_tasks`, `get_task`, the filters and the
+GTD tools are converted to local time.
+
 ### V2 API Tools (Optional)
 
 These tools require V2 API credentials (`TICKTICK_USERNAME` and `TICKTICK_PASSWORD`):

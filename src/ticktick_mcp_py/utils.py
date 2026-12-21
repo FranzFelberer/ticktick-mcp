@@ -6,7 +6,9 @@ This module contains helper functions for:
 - String matching (Levenshtein distance, fuzzy matching)
 """
 
+import re
 from typing import Optional, List, Dict, Any, Literal
+from zoneinfo import ZoneInfo
 from datetime import date, datetime
 import requests
 
@@ -14,8 +16,51 @@ import requests
 MatchMode = Literal["exact", "partial", "fuzzy"]
 
 
+_OFFSET_RE = re.compile(r"(Z|[+-]\d{2}:?\d{2})$")
+
+
+def has_utc_offset(date_str: str) -> bool:
+    """True if an ISO date-time string ends with Z or a +HH:MM/+HHMM offset."""
+    return "T" in date_str and bool(_OFFSET_RE.search(date_str))
+
+
+def is_date_only(date_str: str) -> bool:
+    """True for a plain YYYY-MM-DD date without a time component."""
+    return "T" not in date_str
+
+
+def parse_api_datetime(date_str: Optional[str]) -> Optional[datetime]:
+    """Parse a TickTick date-time and return it as naive local time.
+
+    TickTick returns UTC values like '2026-12-21T23:00:00.000+0000'. The
+    offset is honoured and the result converted to the system's local time
+    zone, so an all-day task stored as local midnight (23:00 UTC the day
+    before in winter in Vienna) lands on the right day.
+
+    Returns:
+        Naive datetime in local time, or None if parsing fails.
+    """
+    if not date_str:
+        return None
+    try:
+        text = date_str.strip()
+        match = _OFFSET_RE.search(text) if "T" in text else None
+        if match:
+            offset = match.group(1)
+            text = text[: match.start()]
+            if offset == "Z":
+                offset = "+00:00"
+            elif ":" not in offset:
+                offset = f"{offset[:3]}:{offset[3:]}"
+            aware = datetime.fromisoformat(text + offset)
+            return aware.astimezone().replace(tzinfo=None)
+        return datetime.fromisoformat(text)
+    except (ValueError, AttributeError):
+        return None
+
+
 def format_date(date_str: Optional[str], include_time: bool = False) -> Optional[str]:
-    """Format a TickTick date string to a readable format.
+    """Format a TickTick date string to a readable format in local time.
 
     Args:
         date_str: ISO format date string from TickTick API
@@ -24,38 +69,41 @@ def format_date(date_str: Optional[str], include_time: bool = False) -> Optional
     Returns:
         Formatted date string or None
     """
-    if not date_str:
+    dt = parse_api_datetime(date_str)
+    if dt is None:
         return None
-    try:
-        # Parse ISO format: 2026-02-13T00:00:00.000+0000
-        dt = datetime.fromisoformat(
-            date_str.replace("+0000", "+00:00").replace(".000", "")
-        )
-        if include_time and (dt.hour != 0 or dt.minute != 0):
-            return dt.strftime("%a %d %b %y %H:%M")
-        return dt.strftime("%a %d %b %y")
-    except (ValueError, AttributeError):
-        return None
+    if include_time and (dt.hour != 0 or dt.minute != 0):
+        return dt.strftime("%a %d %b %y %H:%M")
+    return dt.strftime("%a %d %b %y")
 
 
-def format_date_for_api(date_str: str) -> str:
-    """Convert date string to TickTick API format.
+def format_date_for_api(date_str: str, time_zone: Optional[str] = None) -> str:
+    """Convert a date or local date-time to TickTick API format.
 
     Accepts:
-    - YYYY-MM-DD (date only, will add T00:00:00+0000)
-    - YYYY-MM-DDTHH:MM:SS (datetime, will add +0000)
+    - YYYY-MM-DD (midnight in the target time zone)
+    - YYYY-MM-DDTHH:MM[:SS] (wall-clock time in the target time zone)
+    - Values with an explicit offset (Z, +0100, +01:00) are passed through.
 
-    Returns: ISO format string for TickTick API
+    The target time zone is time_zone (IANA name, e.g. 'Europe/Vienna') if
+    given, otherwise the system's local time zone. Daylight saving time is
+    taken from the date itself, not from today.
+
+    Returns: 'YYYY-MM-DDTHH:MM:SS+HHMM'
+
+    Raises:
+        ValueError: If the date cannot be parsed.
+        zoneinfo.ZoneInfoNotFoundError: If time_zone is unknown.
     """
-    if "T" in date_str:
-        # Already has time component
-        if "+" not in date_str and "-" not in date_str[10:]:
-            # No timezone, add UTC
-            return f"{date_str}+0000"
+    if has_utc_offset(date_str):
         return date_str
+
+    naive = datetime.fromisoformat(date_str)
+    if time_zone:
+        aware = naive.replace(tzinfo=ZoneInfo(time_zone))
     else:
-        # Date only, add midnight time
-        return f"{date_str}T00:00:00+0000"
+        aware = naive.astimezone()
+    return aware.strftime("%Y-%m-%dT%H:%M:%S%z")
 
 
 def date_to_stamp(date_str: Optional[str] = None) -> int:

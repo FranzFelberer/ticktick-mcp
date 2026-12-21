@@ -13,6 +13,7 @@ from ticktick_mcp_py.client import get_client
 from ticktick_mcp_py.utils import (
     format_date,
     format_date_for_api,
+    is_date_only,
     format_api_error,
     find_task_by_title,
     MatchMode,
@@ -29,6 +30,14 @@ from ticktick_mcp_py.gtd import (
 
 # Initialize FastMCP
 mcp = FastMCP("TickTick-Py")
+
+
+def _infer_all_day(*dates: Optional[str]) -> Optional[bool]:
+    """All-day if every given date is a plain YYYY-MM-DD; None if no date given."""
+    given = [d for d in dates if d]
+    if not given:
+        return None
+    return all(is_date_only(d) for d in given)
 
 
 @mcp.tool()
@@ -53,10 +62,12 @@ async def create_task(
         project_name: Name of the project (default: Privat)
         content: Description of the task
         priority: Priority level (0: None, 1: Low, 3: Medium, 5: High)
-        start_date: Start date/time (YYYY-MM-DD or YYYY-MM-DDTHH:MM:SS)
-        due_date: Due date/time (YYYY-MM-DD or YYYY-MM-DDTHH:MM:SS)
+        start_date: Start date/time (YYYY-MM-DD or YYYY-MM-DDTHH:MM:SS), local
+            wall-clock time in time_zone (default: the server's local time zone)
+        due_date: Due date/time (YYYY-MM-DD or YYYY-MM-DDTHH:MM:SS), as start_date
         time_zone: Timezone (e.g., 'America/Los_Angeles', 'Europe/London')
-        all_day: Whether this is an all-day task (True/False)
+        all_day: Whether this is an all-day task (True/False). Default: True if
+            only plain dates are given, False if a time is given
         repeat: Recurrence rule (e.g., 'RRULE:FREQ=MONTHLY;INTERVAL=3' for every 3 months)
         reminders: List of reminder triggers (e.g., ['TRIGGER:PT0S', 'TRIGGER:P0DT1H0M0S'])
         items: List of subtasks (e.g., [{'title': 'Subtask 1'}, {'title': 'Subtask 2', 'status': 0}])
@@ -84,14 +95,16 @@ async def create_task(
             task_data["priority"] = priority
 
         if start_date:
-            task_data["startDate"] = format_date_for_api(start_date)
+            task_data["startDate"] = format_date_for_api(start_date, time_zone)
 
         if due_date:
-            task_data["dueDate"] = format_date_for_api(due_date)
+            task_data["dueDate"] = format_date_for_api(due_date, time_zone)
 
         if time_zone:
             task_data["timeZone"] = time_zone
 
+        if all_day is None:
+            all_day = _infer_all_day(start_date, due_date)
         if all_day is not None:
             task_data["isAllDay"] = all_day
 
@@ -339,11 +352,11 @@ async def get_task(
         lines.append(f"Status: {status}")
 
         if task.get("startDate"):
-            formatted = format_date(task.get("startDate"))
+            formatted = format_date(task.get("startDate"), include_time=not task.get("isAllDay", True))
             lines.append(f"Start Date: {formatted or task.get('startDate')}")
 
         if task.get("dueDate"):
-            formatted = format_date(task.get("dueDate"))
+            formatted = format_date(task.get("dueDate"), include_time=not task.get("isAllDay", True))
             lines.append(f"Due Date: {formatted or task.get('dueDate')}")
 
         if task.get("timeZone"):
@@ -391,10 +404,12 @@ async def update_task(
         new_content: New description/content to set (appends to existing if content exists)
         new_title: New title for the task
         new_priority: New priority level (0: None, 1: Low, 3: Medium, 5: High)
-        new_start_date: New start date/time (YYYY-MM-DD or YYYY-MM-DDTHH:MM:SS)
-        new_due_date: New due date/time (YYYY-MM-DD or YYYY-MM-DDTHH:MM:SS)
+        new_start_date: New start date/time (YYYY-MM-DD or YYYY-MM-DDTHH:MM:SS),
+            local wall-clock time in the task's time zone (or new_time_zone)
+        new_due_date: New due date/time (YYYY-MM-DD or YYYY-MM-DDTHH:MM:SS), as above
         new_time_zone: New timezone (e.g., 'America/Los_Angeles')
-        new_all_day: Whether this is an all-day task (True/False)
+        new_all_day: Whether this is an all-day task (True/False). Default when a
+            new date is given: True for plain dates, False if a time is given
         new_reminders: New list of reminder triggers (replaces existing)
         new_items: New list of subtasks (replaces existing)
         task_id: Direct task ID (bypasses title search if provided)
@@ -454,15 +469,19 @@ async def update_task(
         if new_priority is not None:
             update_data["priority"] = new_priority
 
+        target_zone = new_time_zone or task.get("timeZone")
+
         if new_start_date:
-            update_data["startDate"] = format_date_for_api(new_start_date)
+            update_data["startDate"] = format_date_for_api(new_start_date, target_zone)
 
         if new_due_date:
-            update_data["dueDate"] = format_date_for_api(new_due_date)
+            update_data["dueDate"] = format_date_for_api(new_due_date, target_zone)
 
         if new_time_zone:
             update_data["timeZone"] = new_time_zone
 
+        if new_all_day is None:
+            new_all_day = _infer_all_day(new_start_date, new_due_date)
         if new_all_day is not None:
             update_data["isAllDay"] = new_all_day
 
