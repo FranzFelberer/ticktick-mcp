@@ -9,6 +9,7 @@ This module contains filter functions for TickTick tasks:
 
 from datetime import datetime, timedelta
 from typing import List, Dict, Any, Optional, Literal
+from ticktick_mcp_py.utils import parse_api_datetime
 
 # Type aliases for filter values
 PriorityFilter = Literal["high", "medium", "low", "none"]
@@ -29,35 +30,8 @@ VALID_STATUS_FILTERS = {"active", "completed", "all"}
 
 
 def _parse_date(date_str: Optional[str]) -> Optional[datetime]:
-    """Parse a date string from TickTick API format.
-
-    Args:
-        date_str: Date string in format 'YYYY-MM-DDTHH:MM:SS+ZZZZ' or similar
-
-    Returns:
-        datetime object or None if parsing fails
-    """
-    if not date_str:
-        return None
-
-    try:
-        # Handle various date formats from TickTick API
-        # Format: 2026-01-31T00:00:00+0000
-        if "+" in date_str:
-            date_part = date_str.split("+")[0]
-        elif "-" in date_str and "T" in date_str:
-            # Format: 2026-01-31T00:00:00-0500
-            parts = date_str.rsplit("-", 1)
-            if len(parts[1]) == 4:  # Timezone offset
-                date_part = parts[0]
-            else:
-                date_part = date_str
-        else:
-            date_part = date_str
-
-        return datetime.fromisoformat(date_part.replace("Z", ""))
-    except (ValueError, AttributeError):
-        return None
+    """Parse a TickTick date string to naive local time (offset honoured)."""
+    return parse_api_datetime(date_str)
 
 
 def _get_date_range(due_filter: str) -> tuple[datetime, datetime]:

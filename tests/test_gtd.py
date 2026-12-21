@@ -306,3 +306,17 @@ class TestGetNextTasks:
         """AC-002: Empty task list returns empty result."""
         result = get_next_tasks([])
         assert result == []
+
+
+class TestOffsetAwareDates:
+    """Dates are compared in local time (tests run in Europe/Vienna)."""
+
+    def test_all_day_stored_as_utc_previous_evening_is_today(self):
+        """App all-day tasks: local midnight = 22:00/23:00 UTC the day before."""
+        from datetime import date, datetime, time, timezone
+        from ticktick_mcp_py.gtd import _is_today, _is_overdue
+
+        local_midnight = datetime.combine(date.today(), time()).astimezone()
+        stored = local_midnight.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000+0000")
+        assert _is_today(stored)
+        assert not _is_overdue(stored)

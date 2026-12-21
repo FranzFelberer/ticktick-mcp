@@ -1107,7 +1107,7 @@ class TestListTasksEnhancedOutput:
                 "title": "Task with time",
                 "projectId": "project123",
                 "status": 0,
-                "dueDate": "2026-02-15T14:30:00+0000",
+                "dueDate": "2026-02-15T13:30:00+0000",
                 "isAllDay": False,
             }
         ]
@@ -1152,7 +1152,7 @@ class TestListTasksEnhancedOutput:
                 "projectId": "project123",
                 "status": 0,
                 "priority": 5,
-                "dueDate": "2026-02-15T14:30:00+0000",
+                "dueDate": "2026-02-15T13:30:00+0000",
                 "isAllDay": False,
                 "reminders": ["TRIGGER:PT0S"],
                 "items": [
@@ -2352,3 +2352,100 @@ class TestDeleteProject:
                 result = await delete_project(project_name="Test")
 
                 assert "V2" in result or "not configured" in result.lower()
+
+
+class TestTaskTimeZones:
+    """Dates without offset are local wall-clock time (tests run in Europe/Vienna)."""
+
+    @pytest.fixture
+    def mock_client(self):
+        with mock.patch(
+            "ticktick_mcp_py.server.get_client", new_callable=AsyncMock
+        ) as mock_get_client:
+            client = AsyncMock()
+            mock_get_client.return_value = client
+            client.list_projects.return_value = [{"id": "project123", "name": "Privat"}]
+            client.create_task.return_value = {"id": "task123", "title": "T"}
+            client.list_tasks.return_value = [
+                {
+                    "id": "task123",
+                    "title": "Existing Task",
+                    "projectId": "project123",
+                    "timeZone": "Europe/London",
+                    "status": 0,
+                }
+            ]
+            client.update_task.return_value = {"id": "task123", "title": "Existing Task"}
+            yield client
+
+    @pytest.mark.asyncio
+    async def test_create_time_is_local(self, mock_client):
+        from ticktick_mcp_py.server import create_task
+
+        await create_task(title="T", due_date="2026-12-22T10:00:00")
+        data = mock_client.create_task.call_args[0][0]
+        assert data["dueDate"] == "2026-12-22T10:00:00+0100"
+        assert data["isAllDay"] is False
+
+    @pytest.mark.asyncio
+    async def test_create_plain_date_is_all_day_local_midnight(self, mock_client):
+        from ticktick_mcp_py.server import create_task
+
+        await create_task(title="T", due_date="2026-12-22")
+        data = mock_client.create_task.call_args[0][0]
+        assert data["dueDate"] == "2026-12-22T00:00:00+0100"
+        assert data["isAllDay"] is True
+
+    @pytest.mark.asyncio
+    async def test_create_explicit_all_day_wins(self, mock_client):
+        from ticktick_mcp_py.server import create_task
+
+        await create_task(title="T", due_date="2026-12-22", all_day=False)
+        assert mock_client.create_task.call_args[0][0]["isAllDay"] is False
+
+    @pytest.mark.asyncio
+    async def test_create_without_dates_sends_no_all_day(self, mock_client):
+        from ticktick_mcp_py.server import create_task
+
+        await create_task(title="T")
+        assert "isAllDay" not in mock_client.create_task.call_args[0][0]
+
+    @pytest.mark.asyncio
+    async def test_create_with_time_zone(self, mock_client):
+        from ticktick_mcp_py.server import create_task
+
+        await create_task(title="T", due_date="2026-12-22T10:00", time_zone="Europe/London")
+        data = mock_client.create_task.call_args[0][0]
+        assert data["dueDate"] == "2026-12-22T10:00:00+0000"
+        assert data["timeZone"] == "Europe/London"
+
+    @pytest.mark.asyncio
+    async def test_create_unknown_time_zone_reports_error(self, mock_client):
+        from ticktick_mcp_py.server import create_task
+
+        result = await create_task(title="T", due_date="2026-12-22T10:00", time_zone="Mars/Olympus")
+        assert "Error" in result
+        mock_client.create_task.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_update_uses_task_time_zone(self, mock_client):
+        from ticktick_mcp_py.server import update_task
+
+        await update_task(task_title="Existing Task", project_name="Privat", new_due_date="2026-07-01T09:00")
+        data = mock_client.update_task.call_args[0][1]
+        assert data["dueDate"] == "2026-07-01T09:00:00+0100"  # BST
+        assert data["isAllDay"] is False
+
+    @pytest.mark.asyncio
+    async def test_update_new_time_zone_wins(self, mock_client):
+        from ticktick_mcp_py.server import update_task
+
+        await update_task(
+            task_title="Existing Task",
+            project_name="Privat",
+            new_due_date="2026-07-01",
+            new_time_zone="Europe/Vienna",
+        )
+        data = mock_client.update_task.call_args[0][1]
+        assert data["dueDate"] == "2026-07-01T00:00:00+0200"
+        assert data["isAllDay"] is True

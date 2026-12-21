@@ -273,3 +273,15 @@ class TestTypeAliases:
         """StatusFilter should accept valid values."""
         valid_values: List[StatusFilter] = ["active", "completed", "all"]
         assert len(valid_values) == 3
+
+
+def test_due_today_honours_offset():
+    """An all-day task stored as local midnight in UTC counts as due today."""
+    from datetime import date, time, timezone
+    from ticktick_mcp_py.filters import filter_by_due_date
+
+    local_midnight = datetime.combine(date.today(), time()).astimezone()
+    stored = local_midnight.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000+0000")
+    tasks = [{"id": "1", "title": "A", "dueDate": stored}]
+    assert filter_by_due_date(tasks, "today") == tasks
+    assert filter_by_due_date(tasks, "overdue") == []

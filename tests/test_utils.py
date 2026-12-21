@@ -18,8 +18,8 @@ class TestFormatDate:
         """format_date includes time for non-midnight times."""
         from ticktick_mcp_py.utils import format_date
 
-        result = format_date("2026-02-13T14:30:00.000+0000", include_time=True)
-        assert result == "Fri 13 Feb 26 14:30"
+        result = format_date("2026-02-13T13:30:00.000+0000", include_time=True)
+        assert result == "Fri 13 Feb 26 14:30"  # 13:30 UTC = 14:30 Vienna (CET)
 
     def test_format_date_returns_none_for_none_input(self):
         """format_date returns None for None input."""
@@ -39,19 +39,49 @@ class TestFormatDate:
 class TestFormatDateForApi:
     """Tests for format_date_for_api function."""
 
-    def test_format_date_only_adds_time(self):
-        """format_date_for_api adds midnight time to date-only strings."""
+    def test_format_date_only_is_local_midnight(self):
+        """A plain date becomes midnight in the local time zone."""
         from ticktick_mcp_py.utils import format_date_for_api
 
-        result = format_date_for_api("2026-02-13")
-        assert result == "2026-02-13T00:00:00+0000"
+        assert format_date_for_api("2026-02-13") == "2026-02-13T00:00:00+0100"
 
-    def test_format_datetime_adds_timezone(self):
-        """format_date_for_api adds timezone to datetime without one."""
+    def test_format_datetime_uses_local_offset(self):
+        """A date-time without offset is local wall-clock time (CET in winter)."""
         from ticktick_mcp_py.utils import format_date_for_api
 
-        result = format_date_for_api("2026-02-13T14:30:00")
-        assert result == "2026-02-13T14:30:00+0000"
+        assert format_date_for_api("2026-02-13T14:30:00") == "2026-02-13T14:30:00+0100"
+
+    def test_format_datetime_uses_summer_time_of_that_date(self):
+        """DST comes from the date itself, not from today (CEST in July)."""
+        from ticktick_mcp_py.utils import format_date_for_api
+
+        assert format_date_for_api("2026-07-01T09:00") == "2026-07-01T09:00:00+0200"
+
+    def test_format_datetime_with_explicit_time_zone(self):
+        """time_zone overrides the system time zone."""
+        from ticktick_mcp_py.utils import format_date_for_api
+
+        assert (
+            format_date_for_api("2026-02-13T10:00:00", "Europe/London")
+            == "2026-02-13T10:00:00+0000"
+        )
+        assert (
+            format_date_for_api("2026-07-01", "America/New_York")
+            == "2026-07-01T00:00:00-0400"
+        )
+
+    def test_format_datetime_with_z_unchanged(self):
+        """Z suffix counts as explicit offset."""
+        from ticktick_mcp_py.utils import format_date_for_api
+
+        assert format_date_for_api("2026-02-13T14:30:00Z") == "2026-02-13T14:30:00Z"
+
+    def test_unknown_time_zone_raises(self):
+        from zoneinfo import ZoneInfoNotFoundError
+        from ticktick_mcp_py.utils import format_date_for_api
+
+        with pytest.raises(ZoneInfoNotFoundError):
+            format_date_for_api("2026-02-13T10:00:00", "Mars/Olympus")
 
     def test_format_datetime_with_timezone_unchanged(self):
         """format_date_for_api leaves datetime with timezone unchanged."""
@@ -173,3 +203,40 @@ class TestFindTaskByTitle:
         tasks = [{"title": "Something else"}]
         result = find_task_by_title(tasks, "nonexistent", "exact")
         assert result is None
+
+
+class TestParseApiDatetime:
+    """parse_api_datetime honours the offset and returns local time."""
+
+    def test_utc_to_local(self):
+        from datetime import datetime
+        from ticktick_mcp_py.utils import parse_api_datetime
+
+        assert parse_api_datetime("2026-12-21T09:00:00.000+0000") == datetime(2026, 12, 21, 10, 0)
+
+    def test_all_day_stored_as_local_midnight(self):
+        """App all-day tasks are stored as 23:00 UTC the day before (winter)."""
+        from datetime import datetime
+        from ticktick_mcp_py.utils import parse_api_datetime
+
+        assert parse_api_datetime("2026-12-21T23:00:00.000+0000") == datetime(2026, 12, 22, 0, 0)
+
+    def test_colon_offset_and_z(self):
+        from datetime import datetime
+        from ticktick_mcp_py.utils import parse_api_datetime
+
+        assert parse_api_datetime("2026-07-01T07:00:00+00:00") == datetime(2026, 7, 1, 9, 0)
+        assert parse_api_datetime("2026-07-01T07:00:00Z") == datetime(2026, 7, 1, 9, 0)
+
+    def test_naive_and_date_only_unchanged(self):
+        from datetime import datetime
+        from ticktick_mcp_py.utils import parse_api_datetime
+
+        assert parse_api_datetime("2026-07-01T07:00:00") == datetime(2026, 7, 1, 7, 0)
+        assert parse_api_datetime("2026-07-01") == datetime(2026, 7, 1)
+
+    def test_invalid_returns_none(self):
+        from ticktick_mcp_py.utils import parse_api_datetime
+
+        assert parse_api_datetime("tomorrow") is None
+        assert parse_api_datetime(None) is None
